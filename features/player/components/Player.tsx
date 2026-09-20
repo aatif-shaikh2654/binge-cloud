@@ -221,7 +221,12 @@ const Player: React.FC<PlayerProps> = ({
       )}
 
       <iframe
-        id={currentServer.id === "server-7" ? "vidbolt-player" : undefined}
+        id={
+          currentServer.trackingType === "vidbolt" ||
+          currentServer.id === "server-6"
+            ? "vidbolt-player"
+            : undefined
+        }
         key={videoUrl}
         ref={iframeRef}
         src={videoUrl}
