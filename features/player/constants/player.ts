@@ -26,9 +26,18 @@ export const PLAYER_SERVERS: PlayerServer[] = [
     name: "Server 1",
     id: "server-1",
     movieUrl: (tmdbId: string) =>
-      `https://player.vidlove.cc/embed/movie/${tmdbId}`,
-    tvUrl: (tmdbId: string, season: number, episode: number) =>
-      `https://player.vidlove.cc/embed/tv/${tmdbId}/${season}/${episode}`,
+      `https://embed.vidrift.in/embed/movie/${tmdbId}?brand=Binge%20Cloud&brandColor=2563eb`,
+    tvUrl: (
+      tmdbId: string,
+      season: number,
+      episode: number,
+      _startAt?: number,
+      _imdbId?: string,
+      title?: string,
+    ) => {
+      const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
+      return `https://embed.vidrift.in/embed/tv/${tmdbId}/${season}/${episode}?brand=Binge%20Cloud&brandColor=2563eb${titleParam}`;
+    },
   },
   {
     name: "Server 2",
@@ -105,22 +114,5 @@ export const PLAYER_SERVERS: PlayerServer[] = [
       `https://streams.iqsmartgames.com/embed/tv/${tmdbId}/${season}/${episode}?key=e11a7debaaa4f5d25b671706ffe4d2acb56efbd4`,
     description: "Multi-Language",
     icon: Globe,
-  },
-  {
-    name: "Server 9",
-    id: "server-9",
-    movieUrl: (tmdbId: string) =>
-      `https://embed.vidrift.in/embed/movie/${tmdbId}?brand=Binge%20Cloud&brandColor=2563eb`,
-    tvUrl: (
-      tmdbId: string,
-      season: number,
-      episode: number,
-      _startAt?: number,
-      _imdbId?: string,
-      title?: string,
-    ) => {
-      const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
-      return `https://embed.vidrift.in/embed/tv/${tmdbId}/${season}/${episode}?brand=Binge%20Cloud&brandColor=2563eb${titleParam}`;
-    },
   },
 ];
