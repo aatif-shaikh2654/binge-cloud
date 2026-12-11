@@ -6,6 +6,7 @@ import { FreeMode, Navigation, Mousewheel } from "swiper/modules";
 import { ChevronLeft, ChevronRight, MoveRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/shared/lib/utils";
+import { useSwiperPosition } from "@/shared/hooks/useSwiperPosition";
 
 import "swiper/css";
 import "swiper/css/free-mode";
@@ -24,6 +25,8 @@ export interface BaseSwiperSliderProps {
   spaceBetween?: number;
   slidesPerView?: number;
   breakpoints?: React.ComponentProps<typeof Swiper>["breakpoints"];
+  /** Identifies this slider when remembering its scroll position; defaults to `title` */
+  positionKey?: string;
   children: React.ReactNode;
 }
 
@@ -50,10 +53,12 @@ const BaseSwiperSlider: React.FC<BaseSwiperSliderProps> = ({
   spaceBetween = 16,
   slidesPerView = 2.2,
   breakpoints = DEFAULT_BREAKPOINTS,
+  positionKey,
   children,
 }) => {
   const [prevEl, setPrevEl] = useState<HTMLButtonElement | null>(null);
   const [nextEl, setNextEl] = useState<HTMLButtonElement | null>(null);
+  const positionHandlers = useSwiperPosition(positionKey ?? title);
 
   const isDetailStyle = !!subtitle;
 
@@ -147,6 +152,7 @@ const BaseSwiperSlider: React.FC<BaseSwiperSliderProps> = ({
           freeMode={true}
           breakpoints={breakpoints}
           className="overflow-visible!"
+          {...positionHandlers}
         >
           {children}
         </Swiper>

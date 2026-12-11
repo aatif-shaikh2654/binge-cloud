@@ -12,6 +12,22 @@ import { getHistory } from "@/features/history/services/history.service";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 
+export const HistoryGridSkeleton = () => (
+  <div className="space-y-10">
+    <PageHeader
+      title="Watch History"
+      description="Manage and resume your recently watched content."
+      className="px-0 lg:px-0"
+    />
+
+    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+      {Array.from({ length: 8 }).map((_, i) => (
+        <Skeleton key={i} className="w-full aspect-video rounded-2xl" />
+      ))}
+    </div>
+  </div>
+);
+
 interface HistoryGridProps {
   initialHistory?: any[]; // eslint-disable-line @typescript-eslint/no-explicit-any
 }
@@ -38,26 +54,12 @@ const HistoryGrid = ({ initialHistory }: HistoryGridProps) => {
     setIsClient(true); // eslint-disable-line react-hooks/set-state-in-effect
   }, []);
 
-  if (!isClient) return null;
+  if (!isClient) return <HistoryGridSkeleton />;
 
   const showSkeleton = isAuthLoading || (!!user && isHistoryLoading);
 
   if (showSkeleton) {
-    return (
-      <div className="space-y-10">
-        <PageHeader
-          title="Watch History"
-          description="Manage and resume your recently watched content."
-          className="px-0 lg:px-0"
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="w-full aspect-video rounded-2xl" />
-          ))}
-        </div>
-      </div>
-    );
+    return <HistoryGridSkeleton />;
   }
 
   if (history.length === 0) {

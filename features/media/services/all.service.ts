@@ -273,14 +273,14 @@ export const getSimilarMedia = async (
 /**
  * Service to fetch person details
  */
-export const getPersonDetails = async (
-  id: string | number,
-): Promise<TMDBPerson> => {
-  return ApiService<TMDBPerson>({
-    method: "GET",
-    url: `/person/${id}`,
-  });
-};
+export const getPersonDetails = cache(
+  async (id: string | number): Promise<TMDBPerson> => {
+    return ApiService<TMDBPerson>({
+      method: "GET",
+      url: `/person/${id}`,
+    });
+  },
+);
 
 /**
  * Service to fetch person combined credits (movies and TV shows)

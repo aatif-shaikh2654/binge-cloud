@@ -19,6 +19,10 @@ import type { Swiper as SwiperType } from "swiper";
 import GenreBadge from "@/features/media/components/GenreBadge";
 import { Autoplay, EffectFade } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
+import {
+  getSavedSwiperIndex,
+  useSwiperPosition,
+} from "@/shared/hooks/useSwiperPosition";
 
 // Import Swiper styles
 import { MediaType } from "@/shared/types/common";
@@ -31,7 +35,10 @@ interface HerosectionProps {
 
 const Herosection: React.FC<HerosectionProps> = ({ movies }) => {
   const router = useRouter();
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(() =>
+    getSavedSwiperIndex("hero"),
+  );
+  const heroPositionHandlers = useSwiperPosition("hero", "slide");
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
   const { toggleWatchlist, isInWatchlist } = useWatchlistStore();
   const { handleWatchClick } = useWatchNavigation();
@@ -76,6 +83,7 @@ const Herosection: React.FC<HerosectionProps> = ({ movies }) => {
         onSwiper={setSwiperInstance}
         onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
         className="h-full w-full hero-slider"
+        {...heroPositionHandlers}
       >
         {displayMovies.map((movie) => {
           const inWatchlist = isInWatchlist(

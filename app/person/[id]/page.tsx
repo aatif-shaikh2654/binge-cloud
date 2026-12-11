@@ -57,5 +57,5 @@ export default async function PersonPage({ params }: PageProps) {
     notFound();
   }
 
-  return <PersonDetails person={person} />;
+  return <PersonDetails key={id} person={person} />;
 }

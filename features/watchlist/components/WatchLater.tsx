@@ -35,6 +35,41 @@ import { useEffect, useMemo, useState } from "react";
 type FilterTab = "all" | "movie" | "tv" | "anime";
 type SortMode = "recent" | "rating" | "title";
 
+export const WatchLaterSkeleton = () => (
+  <div className="space-y-8">
+    <PageHeader
+      title="Watch Later"
+      description="Your personal collection of movies, series, and anime to watch next."
+      className="px-0 lg:px-0"
+    />
+
+    {/* Filter tabs + sort / Pick Random toolbar */}
+    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/5 pb-5">
+      <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+        {["w-[62px]", "w-[86px]", "w-[100px]", "w-[78px]"].map((width, i) => (
+          <Skeleton key={i} className={cn("h-8 rounded-full shrink-0", width)} />
+        ))}
+      </div>
+      <div className="flex flex-wrap items-center gap-2.5">
+        <Skeleton className="h-10 w-[155px] rounded-xl" />
+        <Skeleton className="h-10 w-[136px] rounded-xl" />
+      </div>
+    </div>
+
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-6 md:gap-y-10 gap-x-3 gap-y-6">
+      {Array.from({ length: 7 }).map((_, i) => (
+        <div key={i} className="flex flex-col gap-3">
+          <Skeleton className="aspect-2/3 w-full rounded-xl" />
+          <div className="flex flex-col gap-1.5 px-1">
+            <Skeleton className="h-4 w-3/4" />
+            <Skeleton className="h-3 w-1/2" />
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 interface WatchLaterProps {
   initialWatchlist?: WatchlistItem[];
 }
@@ -151,32 +186,12 @@ const WatchLater = ({ initialWatchlist }: WatchLaterProps) => {
       ? randomPick
       : null;
 
-  if (!isClient) return null;
+  if (!isClient) return <WatchLaterSkeleton />;
 
   const showSkeleton = isAuthLoading || (!!user && isWatchlistLoading);
 
   if (showSkeleton) {
-    return (
-      <div className="space-y-8">
-        <PageHeader
-          title="Watch Later"
-          description="Your personal collection of movies, series, and anime to watch next."
-          className="px-0 lg:px-0"
-        />
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-6 md:gap-y-10 gap-x-3 gap-y-6">
-          {Array.from({ length: 7 }).map((_, i) => (
-            <div key={i} className="flex flex-col gap-3">
-              <Skeleton className="aspect-2/3 w-full rounded-xl" />
-              <div className="flex flex-col gap-1.5 px-1">
-                <Skeleton className="h-4 w-3/4" />
-                <Skeleton className="h-3 w-1/2" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
+    return <WatchLaterSkeleton />;
   }
 
   if (watchlist.length === 0) {

@@ -7,6 +7,27 @@ import { Film, Loader2, Tv } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 
+export const PersonFilmographySkeleton = () => (
+  <div className="space-y-8 border-t border-white/5 pt-12 animate-pulse">
+    <div className="space-y-1">
+      <Skeleton className="h-4 w-24 bg-white/5" />
+      <Skeleton className="h-10 w-64 bg-white/5" />
+    </div>
+    <div className="h-[50px] w-64 rounded-md bg-white/5" />
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <div key={i} className="flex flex-col gap-3">
+          <Skeleton className="aspect-2/3 w-full rounded-xl bg-white/5" />
+          <div className="flex flex-col gap-1.5 px-1">
+            <Skeleton className="h-4 w-3/4 bg-white/5 animate-pulse" />
+            <Skeleton className="h-3 w-1/2 bg-white/5 animate-pulse" />
+          </div>
+        </div>
+      ))}
+    </div>
+  </div>
+);
+
 interface PersonFilmographyProps {
   credits?: TMDBPersonCredits;
   isLoading?: boolean;
@@ -92,26 +113,7 @@ export default function PersonFilmography({ credits, isLoading }: PersonFilmogra
   }, [activeTab, hasMore]);
 
   if (isLoading) {
-    return (
-      <div className="space-y-8 border-t border-white/5 pt-12 animate-pulse">
-        <div className="space-y-1">
-          <Skeleton className="h-4 w-24 bg-white/5" />
-          <Skeleton className="h-10 w-64 bg-white/5" />
-        </div>
-        <div className="h-[50px] w-64 rounded-md bg-white/5" />
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-6">
-          {Array.from({ length: 5 }).map((_, i) => (
-            <div key={i} className="flex flex-col gap-3">
-              <Skeleton className="aspect-2/3 w-full rounded-xl bg-white/5" />
-              <div className="flex flex-col gap-1.5 px-1">
-                <Skeleton className="h-4 w-3/4 bg-white/5 animate-pulse" />
-                <Skeleton className="h-3 w-1/2 bg-white/5 animate-pulse" />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-    );
+    return <PersonFilmographySkeleton />;
   }
 
   return (
