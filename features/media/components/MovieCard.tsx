@@ -224,7 +224,10 @@ const MovieCard: React.FC<MovieCardProps> = ({
           style={{ transformOrigin: "center" }}
         >
           {/* Video Section */}
-          <div className="relative aspect-video h-[200px] overflow-hidden flex items-center justify-center w-full bg-background">
+          <Link
+            href={detailUrl}
+            className="relative aspect-video h-[200px] overflow-hidden flex items-center justify-center w-full bg-background"
+          >
             {videoKey ? (
               <>
                 {!isVideoLoaded && (
@@ -240,7 +243,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
                   ref={iframeRef}
                   src={`https://www.youtube.com/embed/${videoKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&showinfo=0&loop=1&playlist=${videoKey}&enablejsapi=1`}
                   className={cn(
-                    "w-full h-full scale-[1.35] transition-opacity duration-500",
+                    "w-full h-full scale-[1.35] transition-opacity duration-500 pointer-events-none",
                     isVideoLoaded ? "opacity-100" : "opacity-0",
                   )}
                   onLoad={() => setIsVideoLoaded(true)}
@@ -249,6 +252,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
                 <button
                   onClick={(e) => {
                     e.preventDefault();
+                    e.stopPropagation();
                     setIsMuted(!isMuted);
                   }}
                   className="absolute bottom-4 right-4 z-30 p-2 bg-black/60 backdrop-blur-md rounded-full text-white hover:bg-white hover:text-black transition-all"
@@ -270,7 +274,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
               />
             )}
             <div className="absolute inset-0 bg-linear-to-t from-card via-transparent to-transparent" />
-          </div>
+          </Link>
 
           {/* Content Section */}
           <div className="p-5 space-y-4">

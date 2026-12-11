@@ -3,8 +3,10 @@
 import { cn } from "@/shared/lib/utils";
 import { X, ZoomIn, ZoomOut } from "lucide-react";
 import Image from "next/image";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+
+const ZOOM_QUERY_PARAM = "zoom";
 
 interface ZoomableImageProps {
   src: string;
@@ -34,14 +36,45 @@ const ZoomableImage: React.FC<ZoomableImageProps> = ({
   const [dragStart, setDragStart] = useState({ x: 0, y: 0 });
   const [initialDistance, setInitialDistance] = useState<number | null>(null);
   const [initialScale, setInitialScale] = useState(1);
+  const hasPushedHistoryRef = useRef(false);
+  const resetTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const handleClose = useCallback(() => {
+  const closeModal = useCallback(() => {
     setIsOpen(false);
     document.body.style.overflow = "";
-    setTimeout(() => {
+    if (resetTimeoutRef.current) {
+      clearTimeout(resetTimeoutRef.current);
+    }
+    resetTimeoutRef.current = setTimeout(() => {
       setScale(1);
       setPosition({ x: 0, y: 0 });
+      resetTimeoutRef.current = null;
     }, 300);
+  }, []);
+
+  const handleClose = useCallback(
+    (e?: React.MouseEvent) => {
+      e?.stopPropagation();
+      closeModal();
+
+      if (hasPushedHistoryRef.current) {
+        hasPushedHistoryRef.current = false;
+        const params = new URLSearchParams(window.location.search);
+        if (params.has(ZOOM_QUERY_PARAM)) {
+          window.history.back();
+        }
+      }
+    },
+    [closeModal],
+  );
+
+  useEffect(() => {
+    return () => {
+      document.body.style.overflow = "";
+      if (resetTimeoutRef.current) {
+        clearTimeout(resetTimeoutRef.current);
+      }
+    };
   }, []);
 
   useEffect(() => {
@@ -53,15 +86,45 @@ const ZoomableImage: React.FC<ZoomableImageProps> = ({
       }
     };
 
+    const handlePopState = () => {
+      const params = new URLSearchParams(window.location.search);
+      if (!params.has(ZOOM_QUERY_PARAM)) {
+        hasPushedHistoryRef.current = false;
+        closeModal();
+      }
+    };
+
     window.addEventListener("keydown", handleKeyDown);
+    window.addEventListener("popstate", handlePopState);
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
+      window.removeEventListener("popstate", handlePopState);
     };
-  }, [isOpen, handleClose]);
+  }, [isOpen, handleClose, closeModal]);
 
   const handleOpen = () => {
+    if (isOpen) return;
+    if (resetTimeoutRef.current) {
+      clearTimeout(resetTimeoutRef.current);
+      resetTimeoutRef.current = null;
+    }
+    setScale(1);
+    setPosition({ x: 0, y: 0 });
     setIsOpen(true);
     document.body.style.overflow = "hidden";
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.has(ZOOM_QUERY_PARAM)) {
+      params.delete(ZOOM_QUERY_PARAM);
+      const baseSearch = params.toString();
+      const baseUrl = `${window.location.pathname}${baseSearch ? `?${baseSearch}` : ""}${window.location.hash}`;
+      window.history.replaceState(null, "", baseUrl);
+    }
+
+    params.set(ZOOM_QUERY_PARAM, "true");
+    const nextUrl = `${window.location.pathname}?${params.toString()}${window.location.hash}`;
+    window.history.pushState(null, "", nextUrl);
+    hasPushedHistoryRef.current = true;
   };
 
   const handleZoomIn = (e: React.MouseEvent) => {

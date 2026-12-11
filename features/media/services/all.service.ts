@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { type MediaType } from "@/shared/types/common";
 import {
   type TMDBCreditsResponse,
@@ -9,6 +10,13 @@ import {
   type TMDBPersonCredits,
 } from "@/features/media/types/tmdb";
 import { ApiService } from "@/shared/lib/api-service";
+
+const MEDIA_DETAILS_CACHE_TTL = 15 * 60 * 1000;
+const MAX_MEDIA_DETAILS_CACHE_ENTRIES = 200;
+const mediaDetailsServerCache = new Map<
+  string,
+  { data: TMDBMovie; timestamp: number }
+>();
 
 /**
  * Helper to fetch a movie/show logo path directly from TMDB
@@ -142,20 +150,43 @@ export const getMediaList = async (
 };
 
 /**
- * Service to fetch media details
+ * Service to fetch media details.
+ * Memoized per render pass with React cache and cached briefly on the server.
  */
-export const getMediaDetails = async (
-  id: string | number,
-  type: MediaType,
-): Promise<TMDBMovie> => {
-  return ApiService<TMDBMovie>({
-    method: "GET",
-    url: `/${type}/${id}`,
-    params: {
-      append_to_response: "external_ids",
-    },
-  });
-};
+export const getMediaDetails = cache(
+  async (id: string | number, type: MediaType): Promise<TMDBMovie> => {
+    const isServer = typeof window === "undefined";
+    const cacheKey = `${type}:${id}`;
+
+    if (isServer) {
+      const cached = mediaDetailsServerCache.get(cacheKey);
+      if (cached && Date.now() - cached.timestamp < MEDIA_DETAILS_CACHE_TTL) {
+        return cached.data;
+      }
+    }
+
+    const data = await ApiService<TMDBMovie>({
+      method: "GET",
+      url: `/${type}/${id}`,
+      params: {
+        append_to_response: "external_ids",
+      },
+    });
+
+    if (isServer && data) {
+      if (mediaDetailsServerCache.size >= MAX_MEDIA_DETAILS_CACHE_ENTRIES) {
+        const oldestKey = mediaDetailsServerCache.keys().next().value;
+        if (oldestKey) mediaDetailsServerCache.delete(oldestKey);
+      }
+      mediaDetailsServerCache.set(cacheKey, {
+        data,
+        timestamp: Date.now(),
+      });
+    }
+
+    return data;
+  },
+);
 
 /**
  * Service to fetch media credits (casting)

@@ -11,6 +11,7 @@ import { type AniListMediaDetail } from "@/features/anime/types/anilist";
 import { type MediaType } from "@/shared/types/common";
 import { type TMDBMovie } from "@/features/media/types/tmdb";
 import { useQuery } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -26,6 +27,7 @@ export function useMediaCardMetadata({
   mediaType,
   isWatchLaterPage,
 }: UseMediaCardMetadataProps) {
+  const router = useRouter();
   const [isHovered, setIsHovered] = useState(false);
   const [showHoverCard, setShowHoverCard] = useState(false);
   const [videoKey, setVideoKey] = useState<string | null>(null);
@@ -225,6 +227,7 @@ export function useMediaCardMetadata({
 
   const handleMouseEnter = () => {
     setIsHovered(true);
+    router.prefetch(detailUrl);
     if (isWatchLaterPage) return;
 
     hoverTimeoutRef.current = setTimeout(async () => {

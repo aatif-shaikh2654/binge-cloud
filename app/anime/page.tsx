@@ -4,8 +4,10 @@ import AnimeSearch from "@/features/anime/components/AnimeSearch";
 import { SliderSkeleton } from "@/shared/components/sliders/SliderSkeleton";
 import { WatchHistorySkeleton } from "@/features/history/components/WatchHistory";
 import nextDynamic from "next/dynamic";
+import { after } from "next/server";
 import { Suspense } from "react";
 import {
+  getAnimeDetails,
   getPopularAnime,
   getTopRatedAnime,
   getTrendingAnime,
@@ -72,6 +74,16 @@ export default async function AnimePage() {
   // Eagerly fetch trending anime on the server to render above-the-fold content immediately
   const trendingData = await getTrendingAnime(1, 20);
   const trending = trendingData.media ?? [];
+
+  // Warm server cache in the background for the 6 hero items so detail navigation is instant
+  const heroAnime = trending.slice(0, 6);
+  if (heroAnime.length > 0) {
+    after(async () => {
+      await Promise.allSettled(
+        heroAnime.map((item) => getAnimeDetails(item.id)),
+      );
+    });
+  }
 
   return (
     <div className="relative flex flex-col w-full min-h-screen">

@@ -3,9 +3,11 @@ import Herosection from "@/features/media/components/Herosection";
 import { SliderSkeleton } from "@/shared/components/sliders/SliderSkeleton";
 import { WatchHistorySkeleton } from "@/features/history/components/WatchHistory";
 import nextDynamic from "next/dynamic";
+import { after } from "next/server";
 import { Suspense } from "react";
 import {
   discoverMedia,
+  getMediaDetails,
   getMediaList,
   getTrendingMedia,
   getTrendingMovies,
@@ -115,6 +117,21 @@ export default async function Home() {
   // Eagerly fetch trending movies at the page level to render above-the-fold instantly
   const trendingData = await getTrendingMovies();
   const movies = trendingData?.results || [];
+
+  // Warm server cache in the background for the 6 hero items so detail navigation is instant
+  const heroMovies = movies.slice(0, 6);
+  if (heroMovies.length > 0) {
+    after(async () => {
+      await Promise.allSettled(
+        heroMovies.map((movie) =>
+          getMediaDetails(
+            movie.id,
+            movie.media_type === "tv" ? "tv" : "movie",
+          ),
+        ),
+      );
+    });
+  }
 
   return (
     <div className="flex flex-col w-full min-h-screen">

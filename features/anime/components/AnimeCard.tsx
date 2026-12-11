@@ -12,6 +12,7 @@ import { cn } from "@/shared/lib/utils";
 import { Bookmark, Play, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import React, { useState } from "react";
 import { FaPlay } from "react-icons/fa";
 import { toast } from "sonner";
@@ -23,6 +24,7 @@ interface AnimeCardProps {
 }
 
 const AnimeCard: React.FC<AnimeCardProps> = ({ anime, disableHoverCard }) => {
+  const router = useRouter();
   const [isHovered, setIsHovered] = useState(false);
 
   const { toggleWatchlist, isInWatchlist } = useWatchlistStore();
@@ -95,7 +97,10 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, disableHoverCard }) => {
         "relative w-full transition-all duration-300",
         isHovered ? "z-150" : "z-10",
       )}
-      onMouseEnter={() => setIsHovered(true)}
+      onMouseEnter={() => {
+        setIsHovered(true);
+        router.prefetch(`/anime/detail?id=${anime.id}`);
+      }}
       onMouseLeave={() => setIsHovered(false)}
     >
       <Link

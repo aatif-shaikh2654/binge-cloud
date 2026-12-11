@@ -5,12 +5,13 @@ import { TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
 import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
 import { useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { type AniListMedia } from "@/features/anime/types/anilist";
-import { Button } from "@/shared/components/ui/button";
+import { buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { Calendar, Play, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import { FaPlay } from "react-icons/fa";
 import { FiAlertCircle } from "react-icons/fi";
 import type { Swiper as SwiperType } from "swiper";
@@ -26,14 +27,22 @@ interface AnimeHeroProps {
 }
 
 const AnimeHero: React.FC<AnimeHeroProps> = ({ anime }) => {
+  const router = useRouter();
   const [activeIndex, setActiveIndex] = useState(0);
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
   const history = useHistoryStore((state) => state.history);
   const { handleWatchClick } = useWatchNavigation();
 
-  if (!anime || anime.length === 0) return null;
+  const displayAnime = anime ? anime.slice(0, 6) : [];
 
-  const displayAnime = anime.slice(0, 6);
+  useEffect(() => {
+    const heroAnime = anime ? anime.slice(0, 6) : [];
+    heroAnime.forEach((item) => {
+      router.prefetch(`/anime/detail?id=${item.id}`);
+    });
+  }, [anime, router]);
+
+  if (displayAnime.length === 0) return null;
 
   return (
     <section className="relative w-full h-[85vh] lg:h-screen overflow-hidden group bg-background">
@@ -182,31 +191,36 @@ const AnimeHero: React.FC<AnimeHeroProps> = ({ anime }) => {
                   )}
 
                   <div className="flex items-center gap-3">
-                    <Link onClick={handleWatchClick} href={watchUrl}>
-                      <Button
-                        variant={isResumable ? "premiumBlue" : "premium"}
-                        size="xl"
-                        className="h-12 text-sm px-6 lg:text-base lg:h-12 lg:px-6"
-                      >
-                        {isResumable ? (
-                          <Play className="w-4 h-4 lg:w-5 lg:h-5 fill-current" />
-                        ) : (
-                          <FaPlay
-                            fill="#000"
-                            className="w-4 h-4 lg:w-5 lg:h-5"
-                          />
-                        )}
-                        {resumeText}
-                      </Button>
+                    <Link
+                      onClick={handleWatchClick}
+                      href={watchUrl}
+                      className={cn(
+                        buttonVariants({
+                          variant: isResumable ? "premiumBlue" : "premium",
+                          size: "xl",
+                        }),
+                        "h-12 text-sm px-6 lg:text-base lg:h-12 lg:px-6",
+                      )}
+                    >
+                      {isResumable ? (
+                        <Play className="w-4 h-4 lg:w-5 lg:h-5 fill-current" />
+                      ) : (
+                        <FaPlay
+                          fill="#000"
+                          className="w-4 h-4 lg:w-5 lg:h-5"
+                        />
+                      )}
+                      {resumeText}
                     </Link>
-                    <Link href={`/anime/detail?id=${item.id}`}>
-                      <Button
-                        variant="glass"
-                        size="icon-xl"
-                        className="size-11 lg:size-12"
-                      >
-                        <FiAlertCircle className="w-4 h-4 lg:w-5 lg:h-5" />
-                      </Button>
+                    <Link
+                      href={`/anime/detail?id=${item.id}`}
+                      aria-label={`View details for ${title}`}
+                      className={cn(
+                        buttonVariants({ variant: "glass", size: "icon-xl" }),
+                        "size-11 lg:size-12",
+                      )}
+                    >
+                      <FiAlertCircle className="w-4 h-4 lg:w-5 lg:h-5" />
                     </Link>
                   </div>
                 </div>

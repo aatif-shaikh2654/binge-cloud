@@ -5,12 +5,13 @@ import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
 import { useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { useWatchlistStore } from "@/features/watchlist/store/useWatchlistStore";
 import { type TMDBMovie } from "@/features/media/types/tmdb";
-import { Button } from "@/shared/components/ui/button";
+import { Button, buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { Bookmark, Calendar, Play, Plus, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useState } from "react";
+import { useRouter } from "next/navigation";
+import React, { useEffect, useState } from "react";
 import { FaPlay } from "react-icons/fa";
 import { FiAlertCircle } from "react-icons/fi";
 import { toast } from "sonner";
@@ -29,18 +30,28 @@ interface HerosectionProps {
 }
 
 const Herosection: React.FC<HerosectionProps> = ({ movies }) => {
+  const router = useRouter();
   const [activeIndex, setActiveIndex] = useState(0);
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
   const { toggleWatchlist, isInWatchlist } = useWatchlistStore();
   const { handleWatchClick } = useWatchNavigation();
   const history = useHistoryStore((state) => state.history);
 
-  if (!movies || movies.length === 0) return null;
-
-  const displayMovies = movies.slice(0, 6);
+  const displayMovies = movies ? movies.slice(0, 6) : [];
 
   const detailUrl = (movie: TMDBMovie) =>
-    `/${movie.media_type}/detail/?id=${movie.id}`;
+    `/${movie.media_type}/detail?id=${movie.id}`;
+
+  useEffect(() => {
+    const heroMovies = movies ? movies.slice(0, 6) : [];
+    heroMovies.forEach((movie) => {
+      if (movie.media_type) {
+        router.prefetch(`/${movie.media_type}/detail?id=${movie.id}`);
+      }
+    });
+  }, [movies, router]);
+
+  if (displayMovies.length === 0) return null;
 
   const handleWatchlistToggle = (movie: TMDBMovie) => {
     const isAdded = isInWatchlist(movie.id, movie.media_type as MediaType);
@@ -162,22 +173,26 @@ const Herosection: React.FC<HerosectionProps> = ({ movies }) => {
                   </p>
 
                   <div className="flex items-center gap-3">
-                    <Link href={movieWatchUrl} onClick={handleWatchClick}>
-                      <Button
-                        variant={isResumable ? "premiumBlue" : "premium"}
-                        size="xl"
-                        className="h-12 text-sm px-6 lg:text-base lg:h-12 lg:px-6"
-                      >
-                        {isResumable ? (
-                          <Play className="w-4 h-4 lg:w-5 lg:h-5 fill-current" />
-                        ) : (
-                          <FaPlay
-                            fill="#000"
-                            className="w-4 h-4 lg:w-5 lg:h-5"
-                          />
-                        )}
-                        {resumeText}
-                      </Button>
+                    <Link
+                      href={movieWatchUrl}
+                      onClick={handleWatchClick}
+                      className={cn(
+                        buttonVariants({
+                          variant: isResumable ? "premiumBlue" : "premium",
+                          size: "xl",
+                        }),
+                        "h-12 text-sm px-6 lg:text-base lg:h-12 lg:px-6",
+                      )}
+                    >
+                      {isResumable ? (
+                        <Play className="w-4 h-4 lg:w-5 lg:h-5 fill-current" />
+                      ) : (
+                        <FaPlay
+                          fill="#000"
+                          className="w-4 h-4 lg:w-5 lg:h-5"
+                        />
+                      )}
+                      {resumeText}
                     </Link>
                     <Button
                       variant={inWatchlist ? "premium" : "glass"}
@@ -194,14 +209,15 @@ const Herosection: React.FC<HerosectionProps> = ({ movies }) => {
                         <Plus className="w-4 h-4 lg:w-5 lg:h-5" />
                       )}
                     </Button>
-                    <Link href={detailUrl(movie)}>
-                      <Button
-                        variant="glass"
-                        size="icon-xl"
-                        className="size-11 lg:size-12"
-                      >
-                        <FiAlertCircle className="w-4 h-4 lg:w-5 lg:h-5" />
-                      </Button>
+                    <Link
+                      href={detailUrl(movie)}
+                      aria-label={`View details for ${movie.title || movie.name}`}
+                      className={cn(
+                        buttonVariants({ variant: "glass", size: "icon-xl" }),
+                        "size-11 lg:size-12",
+                      )}
+                    >
+                      <FiAlertCircle className="w-4 h-4 lg:w-5 lg:h-5" />
                     </Link>
                   </div>
                 </div>
