@@ -18,6 +18,10 @@ import type { Swiper as SwiperType } from "swiper";
 import GenreBadge from "@/features/media/components/GenreBadge";
 import { Autoplay, EffectFade } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
+import {
+  getSavedSwiperIndex,
+  useSwiperPosition,
+} from "@/shared/hooks/useSwiperPosition";
 
 import "swiper/css";
 import "swiper/css/effect-fade";
@@ -28,7 +32,10 @@ interface AnimeHeroProps {
 
 const AnimeHero: React.FC<AnimeHeroProps> = ({ anime }) => {
   const router = useRouter();
-  const [activeIndex, setActiveIndex] = useState(0);
+  const [activeIndex, setActiveIndex] = useState(() =>
+    getSavedSwiperIndex("hero"),
+  );
+  const heroPositionHandlers = useSwiperPosition("hero", "slide");
   const [swiperInstance, setSwiperInstance] = useState<SwiperType | null>(null);
   const history = useHistoryStore((state) => state.history);
   const { handleWatchClick } = useWatchNavigation();
@@ -54,6 +61,7 @@ const AnimeHero: React.FC<AnimeHeroProps> = ({ anime }) => {
         onSwiper={setSwiperInstance}
         onSlideChange={(swiper) => setActiveIndex(swiper.activeIndex)}
         className="h-full w-full hero-slider"
+        {...heroPositionHandlers}
       >
         {displayAnime.map((item, index) => {
           const title =

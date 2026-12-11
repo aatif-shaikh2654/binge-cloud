@@ -51,7 +51,7 @@ export default async function AnimeDetailPage({ searchParams }: PageProps) {
   return (
     <>
       <ScrollToTop scrollKey={id} />
-      <AnimeDetail details={details} />
+      <AnimeDetail key={id} details={details} />
     </>
   );
 }

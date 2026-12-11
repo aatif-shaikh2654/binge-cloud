@@ -63,7 +63,7 @@ export default async function DetailPage({ params, searchParams }: PageProps) {
   return (
     <>
       <ScrollToTop scrollKey={`${tmdbType}:${id}`} />
-      <Detail details={details} tmdbType={tmdbType} />
+      <Detail key={`${tmdbType}:${id}`} details={details} tmdbType={tmdbType} />
     </>
   );
 }
