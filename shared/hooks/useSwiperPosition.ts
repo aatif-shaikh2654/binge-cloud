@@ -47,7 +47,8 @@ export function useSwiperPosition(id: string, mode: "free" | "slide" = "free") {
         Math.max(swiper.maxTranslate(), saved.translate),
       );
       swiper.setTranslate(translate);
-      swiper.updateActiveIndex();
+      // Exists at runtime in every version, but Swiper 12's public typings don't declare it
+      (swiper as SwiperClass & { updateActiveIndex(): void }).updateActiveIndex();
       swiper.updateSlidesClasses();
       swiper.updateProgress(); // also refreshes the prev/next button disabled state
     }
