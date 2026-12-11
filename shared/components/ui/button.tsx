@@ -24,6 +24,10 @@ const buttonVariants = cva(
           "bg-primary text-white font-bold hover:bg-blue-700 border-none",
         glass:
           "bg-muted text-foreground font-semibold hover:bg-foreground/10 border-none",
+        /* Same look as the home hero's Play / More info / + buttons */
+        play: "rounded-full! bg-primary text-white font-bold shadow-lg shadow-primary/30 hover:bg-blue-700 active:scale-[0.97] border-none",
+        playSecondary:
+          "rounded-full! bg-foreground/10 ring-1 ring-foreground/15 backdrop-blur-md text-foreground font-semibold hover:bg-foreground/20 active:scale-[0.97] border-none",
       },
       size: {
         default:

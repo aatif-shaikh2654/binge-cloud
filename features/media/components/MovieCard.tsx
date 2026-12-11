@@ -325,9 +325,9 @@ const MovieCard: React.FC<MovieCardProps> = ({
               <div className="flex items-center gap-3">
                 {hasNoEpisodes ? (
                   <Button
-                    variant="glass"
+                    variant="playSecondary"
                     size="sm"
-                    className="gap-2 px-3 opacity-50 cursor-not-allowed"
+                    className="h-9 gap-2 px-4 opacity-50 cursor-not-allowed"
                     disabled
                   >
                     Upcoming
@@ -335,9 +335,9 @@ const MovieCard: React.FC<MovieCardProps> = ({
                 ) : (
                   <Link href={watchUrl} onClick={handleWatchClick}>
                     <Button
-                      variant={isResumable ? "premiumBlue" : "premium"}
+                      variant="play"
                       size="sm"
-                      className="gap-2 px-3"
+                      className="h-9 gap-2 px-4"
                     >
                       {isResumable ? (
                         <Play className="w-3! h-3! fill-current" />
@@ -349,17 +349,13 @@ const MovieCard: React.FC<MovieCardProps> = ({
                   </Link>
                 )}
                 <Button
-                  variant={inWatchlist ? "premium" : "glass"}
+                  variant={inWatchlist ? "play" : "playSecondary"}
                   size="icon-sm"
-                  className={cn(
-                    "size-9",
-                    inWatchlist &&
-                      "bg-foreground text-background hover:bg-foreground/90",
-                  )}
+                  className="size-9"
                   onClick={handleWatchlistToggle}
                 >
                   {inWatchlist ? (
-                    <Bookmark className="w-3! h-3! fill-black" />
+                    <Bookmark className="w-3! h-3! fill-current" />
                   ) : (
                     <Plus className="w-3! h-3!" />
                   )}

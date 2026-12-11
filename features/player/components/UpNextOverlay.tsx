@@ -69,14 +69,14 @@ const UpNextOverlayCard: React.FC<Omit<UpNextOverlayProps, "visible">> = ({
 
         <div className="flex items-center justify-end gap-2">
           <Button
-            variant="glass"
+            variant="playSecondary"
             onClick={onDismiss}
             className="h-10 px-4 text-sm"
           >
             Cancel
           </Button>
           <Button
-            variant="premium"
+            variant="play"
             onClick={onPlayNow}
             className="h-10 gap-1.5 px-4 text-sm"
           >

@@ -12,23 +12,23 @@ import React from "react";
 /* Shared by cast (TMDB) and character (AniList) rows and their skeletons. */
 export const AVATAR_CARD_CLASS = "group flex flex-col items-center gap-3 text-center";
 export const AVATAR_IMAGE_CLASS =
-  "relative w-full aspect-square rounded-full overflow-hidden bg-muted ring-0 ring-primary ring-offset-2 ring-offset-background transition-shadow duration-300 group-hover:ring-2";
+  "relative w-full aspect-[3/4] rounded-2xl overflow-hidden bg-muted ring-0 ring-primary ring-offset-2 ring-offset-background transition-shadow duration-300 group-hover:ring-2";
 
 /** Avatar slide breakpoints for cast / character rows. */
 export const AVATAR_BREAKPOINTS = {
-  480: { slidesPerView: 3.4, spaceBetween: 16 },
-  640: { slidesPerView: 4.4, spaceBetween: 20 },
-  768: { slidesPerView: 5.4, spaceBetween: 20 },
-  1024: { slidesPerView: 6.4, spaceBetween: 24 },
-  1280: { slidesPerView: 8.4, spaceBetween: 24 },
-  1536: { slidesPerView: 9.4, spaceBetween: 24 },
-  1920: { slidesPerView: 10.4, spaceBetween: 24 },
+  480: { slidesPerView: 2.8, spaceBetween: 16 },
+  640: { slidesPerView: 3.6, spaceBetween: 20 },
+  768: { slidesPerView: 4.4, spaceBetween: 20 },
+  1024: { slidesPerView: 5.4, spaceBetween: 24 },
+  1280: { slidesPerView: 6.4, spaceBetween: 24 },
+  1536: { slidesPerView: 7.4, spaceBetween: 24 },
+  1920: { slidesPerView: 8.4, spaceBetween: 24 },
 };
-export const AVATAR_SLIDES_PER_VIEW = 2.6;
+export const AVATAR_SLIDES_PER_VIEW = 2.2;
 
 /**
  * Skeleton for a cast / character row, shaped like BaseSwiperSlider + AvatarCard.
- * Slide widths approximate AVATAR_BREAKPOINTS.
+ * Slide widths follow AVATAR_BREAKPOINTS: (row width - gaps) / slidesPerView.
  */
 export const AvatarRowSkeleton: React.FC<{ title: string; className?: string }> = ({
   title,
@@ -44,19 +44,26 @@ export const AvatarRowSkeleton: React.FC<{ title: string; className?: string }> 
         <Skeleton className="size-9 rounded-lg" />
       </div>
     </div>
-    <div className="flex gap-4 sm:gap-5 lg:gap-6 overflow-hidden pt-1 pb-2">
-      {[...Array(11)].map((_, i) => (
-        <div
-          key={i}
-          className="w-[35vw] min-[480px]:w-[26vw] sm:w-[20vw] md:w-[16.5vw] lg:w-[13.5vw] xl:w-[10.5vw] 2xl:w-[9.5vw] min-[1920px]:w-[8.6vw] shrink-0 flex flex-col items-center gap-3"
-        >
-          <Skeleton className="w-full aspect-square rounded-full" />
-          <div className="w-full flex flex-col items-center gap-1.5">
-            <Skeleton className="h-4 w-3/4 rounded" />
-            <Skeleton className="h-3 w-1/2 rounded" />
+    <div className="pe-6 lg:pe-20">
+      <div className="flex gap-4 sm:gap-5 lg:gap-6 overflow-hidden">
+        {[...Array(11)].map((_, i) => (
+          <div
+            key={i}
+            className="w-[calc((100%-19.2px)/2.2)] min-[480px]:w-[calc((100%-28.8px)/2.8)] sm:w-[calc((100%-52px)/3.6)] md:w-[calc((100%-68px)/4.4)] lg:w-[calc((100%-105.6px)/5.4)] xl:w-[calc((100%-129.6px)/6.4)] 2xl:w-[calc((100%-153.6px)/7.4)] min-[1920px]:w-[calc((100%-177.6px)/8.4)] shrink-0 pt-1 pb-2 flex flex-col items-center gap-3"
+          >
+            <Skeleton className="w-full aspect-[3/4] rounded-2xl" />
+            {/* Name (text-sm), then character (text-xs) */}
+            <div className="w-full flex flex-col items-center px-0.5">
+              <div className="h-5 w-full flex items-center justify-center">
+                <Skeleton className="h-3.5 w-3/4 rounded" />
+              </div>
+              <div className="mt-0.5 h-4 w-full flex items-center justify-center">
+                <Skeleton className="h-2.5 w-1/2 rounded" />
+              </div>
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   </section>
 );
@@ -88,7 +95,7 @@ export const AvatarCard: React.FC<AvatarCardProps> = ({
               src={image}
               alt={name}
               fill
-              sizes="(max-width: 640px) 30vw, (max-width: 1024px) 18vw, 12vw"
+              sizes="(max-width: 640px) 42vw, (max-width: 1024px) 24vw, 16vw"
               className="object-cover object-top transition-transform duration-500 group-hover:scale-[1.03]"
             />
           ) : (
@@ -98,7 +105,7 @@ export const AvatarCard: React.FC<AvatarCardProps> = ({
           )}
         </div>
         {insetImage && (
-          <div className="absolute bottom-0 right-0 size-[34%] rounded-full overflow-hidden bg-muted border-[3px] border-background">
+          <div className="absolute bottom-2 right-2 size-[34%] rounded-full overflow-hidden bg-muted border-[3px] border-background">
             <Image src={insetImage} alt={insetAlt ?? ""} fill sizes="64px" className="object-cover object-top" />
           </div>
         )}
@@ -132,7 +139,7 @@ interface CastCardProps {
 const CastCard: React.FC<CastCardProps> = ({ person }) => (
   <AvatarCard
     href={`/person/${person.id}`}
-    image={person.profile_path ? `${TMDB_IMAGE_BASE_URL}/w300${person.profile_path}` : null}
+    image={person.profile_path ? `${TMDB_IMAGE_BASE_URL}/h632${person.profile_path}` : null}
     name={person.name}
     subtitle={person.character}
   />

@@ -209,7 +209,7 @@ const AnimeDetailHero: React.FC<AnimeDetailHeroProps> = ({ details }) => {
           {hasNoEpisodes ? (
             <span
               aria-disabled
-              className="h-12 px-7 rounded-lg bg-muted text-muted-foreground font-bold text-base flex items-center gap-2.5 cursor-not-allowed"
+              className="h-12 px-8 rounded-full bg-foreground/10 ring-1 ring-foreground/15 text-muted-foreground font-bold text-base flex items-center gap-2.5 cursor-not-allowed"
             >
               <Clock className="size-5" />
               Upcoming

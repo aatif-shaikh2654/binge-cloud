@@ -1,6 +1,7 @@
 import { getHistory } from "@/app/actions";
 import Herosection from "@/features/media/components/Herosection";
 import { SliderSkeleton } from "@/shared/components/sliders/SliderSkeleton";
+import StreamingPlatformsSkeleton from "@/shared/components/sliders/StreamingPlatformsSkeleton";
 import { WatchHistorySkeleton } from "@/features/history/components/WatchHistory";
 import nextDynamic from "next/dynamic";
 import { after } from "next/server";
@@ -148,7 +149,7 @@ export default async function Home() {
 
       <PersonalizedRows />
 
-      <Suspense fallback={<SliderSkeleton title="Streaming Platforms" />}>
+      <Suspense fallback={<StreamingPlatformsSkeleton />}>
         <StreamingPlatforms />
       </Suspense>
 

@@ -85,15 +85,33 @@ export const NextEpisodeNotice: React.FC<{ children: React.ReactNode }> = ({ chi
   </div>
 );
 
-export const EpisodeGridSkeleton: React.FC<{ count?: number }> = ({ count = 8 }) => (
+export const EpisodeGridSkeleton: React.FC<{
+  count?: number;
+  /** TV episode cards show a two-line overview from sm up; anime cards don't */
+  withOverview?: boolean;
+}> = ({ count = 8, withOverview = true }) => (
   <div className={EPISODE_GRID_CLASS}>
     {[...Array(count)].map((_, i) => (
       <div key={i} className={EPISODE_CARD_CLASS}>
         <Skeleton className="w-36 sm:w-full aspect-video shrink-0 rounded-lg" />
-        <div className="flex-1 min-w-0 flex flex-col gap-1.5 px-0.5 py-0.5">
-          <Skeleton className="h-4 w-3/4 rounded" />
-          <Skeleton className="h-3 w-1/3 rounded" />
-          <Skeleton className="h-3 w-full rounded hidden sm:block" />
+        {/* Title (text-sm), meta line (text-xs), two-line overview from sm up */}
+        <div className="flex-1 min-w-0 px-0.5">
+          <div className="h-5 flex items-center">
+            <Skeleton className="h-3.5 w-3/4 rounded" />
+          </div>
+          <div className="mt-0.5 h-4 flex items-center">
+            <Skeleton className="h-2.5 w-1/3 rounded" />
+          </div>
+          {withOverview && (
+            <div className="mt-1.5 hidden sm:flex flex-col">
+              <div className="h-[19.5px] flex items-center">
+                <Skeleton className="h-2.5 w-full rounded" />
+              </div>
+              <div className="h-[19.5px] flex items-center">
+                <Skeleton className="h-2.5 w-2/3 rounded" />
+              </div>
+            </div>
+          )}
         </div>
       </div>
     ))}

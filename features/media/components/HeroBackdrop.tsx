@@ -149,7 +149,7 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({
   const shownVolume = isMuted ? 0 : volume;
 
   return (
-    <div className="absolute inset-x-0 top-0 h-[56vh] md:h-[64vh] lg:inset-x-auto lg:right-0 lg:h-full lg:w-[66%]">
+    <div className="absolute inset-x-0 top-0 h-[calc(56vh+4rem)] md:h-[calc(64vh+4rem)] lg:inset-x-auto lg:right-0 lg:h-full lg:w-[66%]">
       <div className="absolute inset-0 overflow-hidden bg-background">
         {src && (
           <Image
@@ -189,7 +189,7 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({
       {/* Volume control (sits on the artwork, so always dark) */}
       {videoKey && (
         <div
-          className="dark absolute top-4 right-4 lg:top-6 lg:right-6 z-20 flex flex-row-reverse items-center gap-2"
+          className="dark absolute top-20 right-4 lg:top-[88px] lg:right-6 z-20 flex flex-row-reverse items-center gap-2"
           onMouseEnter={revealSlider}
           onMouseLeave={() => {
             if (hideTimerRef.current) clearTimeout(hideTimerRef.current);

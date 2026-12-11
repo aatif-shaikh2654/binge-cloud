@@ -4,25 +4,42 @@ import { useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import dynamic from "next/dynamic";
 
+/**
+ * Matches WatchHistorySwiper: "Continue Watching" header and HistoryCard slides.
+ * Slide widths mirror its breakpoints (1.2 → 4.8 per view, 16px then 24px gaps).
+ */
 export const WatchHistorySkeleton = () => (
-  <section className="ps-6! lg:ps-20! md:pt-8 md:pb-4 py-4 overflow-hidden">
+  <section className="ps-6! lg:ps-20! py-4 md:pt-8 md:pb-4 relative z-10 overflow-hidden">
     <div className="flex items-end justify-between gap-4 mb-4 pe-6! lg:pe-20!">
-      <Skeleton className="h-7 md:h-8 w-52 rounded-md" />
+      <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground flex items-center gap-2.5 truncate">
+        Continue Watching
+        <span className="size-2 rounded-full bg-primary shrink-0" aria-hidden />
+      </h2>
       <div className="hidden md:flex items-center gap-1.5">
         <Skeleton className="size-9 rounded-lg" />
         <Skeleton className="size-9 rounded-lg" />
       </div>
     </div>
-    <div className="flex gap-4 md:gap-5 overflow-hidden">
-      {[...Array(4)].map((_, i) => (
-        <div key={i} className="w-[240px] md:w-[300px] lg:w-[360px] shrink-0 flex flex-col gap-2.5">
-          <Skeleton className="w-full aspect-video rounded-lg" />
-          <div className="flex flex-col gap-1.5 px-0.5">
-            <Skeleton className="h-3.5 w-2/3 rounded" />
-            <Skeleton className="h-3 w-1/3 rounded" />
+    <div className="lg:pe-20 pe-6">
+      <div className="flex gap-4 md:gap-6 overflow-hidden">
+        {[...Array(5)].map((_, i) => (
+          <div
+            key={i}
+            className="shrink-0 pb-4 flex flex-col gap-2.5 w-[calc((100%-3.2px)/1.2)] min-[480px]:w-[calc((100%-8px)/1.5)] sm:w-[calc((100%-12.8px)/1.8)] md:w-[calc((100%-43.2px)/2.8)] lg:w-[calc((100%-67.2px)/3.8)] min-[1920px]:w-[calc((100%-91.2px)/4.8)]"
+          >
+            <Skeleton className="w-full aspect-video rounded-lg" />
+            {/* Title (text-sm) + type/episode line (text-xs), as in HistoryCard */}
+            <div className="flex flex-col px-0.5">
+              <div className="h-5 flex items-center">
+                <Skeleton className="h-3.5 w-2/3 rounded" />
+              </div>
+              <div className="h-4 flex items-center">
+                <Skeleton className="h-2.5 w-1/3 rounded" />
+              </div>
+            </div>
           </div>
-        </div>
-      ))}
+        ))}
+      </div>
     </div>
   </section>
 );

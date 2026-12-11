@@ -551,7 +551,7 @@ const GlobalCommandPalette: React.FC = () => {
                       }}
                       aria-label={`Play ${item.title}`}
                       className={cn(
-                        "flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-foreground px-3 text-xs font-bold text-background transition-opacity hover:bg-foreground/85 cursor-pointer",
+                        "flex h-9 shrink-0 items-center gap-1.5 rounded-full bg-primary px-3.5 text-xs font-bold text-white shadow-md shadow-primary/30 transition-all hover:bg-blue-700 active:scale-[0.97] cursor-pointer",
                         isSelected ? "opacity-100" : "opacity-100 sm:opacity-0",
                       )}
                     >

@@ -5,6 +5,7 @@ import EmptyState from "@/shared/components/feedback/EmptyState";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { searchAnime } from "@/features/anime/services/anilist.service";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { PosterCardSkeleton } from "@/features/media/components/MediaListSkeleton";
 import { cn } from "@/shared/lib/utils";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { Loader2, Search, X } from "lucide-react";
@@ -242,18 +243,24 @@ const AnimeSearch = () => {
                     {/* Desktop Skeleton */}
                     <div className="hidden sm:grid sm:grid-cols-4 gap-3 lg:gap-4">
                       {[...Array(8)].map((_, i) => (
-                        <Skeleton key={i} className="aspect-2/3 rounded-lg" />
+                        <PosterCardSkeleton key={i} />
                       ))}
                     </div>
                     {/* Mobile Skeleton */}
                     <div className="flex flex-col gap-2 sm:hidden">
                       {[...Array(6)].map((_, i) => (
-                        <div key={i} className="flex items-center gap-4 p-3">
-                          <Skeleton className="w-20 h-24 rounded-lg" />
-                          <div className="flex-1 space-y-3">
-                            <Skeleton className="h-4 w-3/4 rounded" />
-                            <Skeleton className="h-3 w-1/2 rounded" />
-                            <Skeleton className="h-3 w-1/4 rounded" />
+                        <div key={i} className="flex items-center gap-4 p-2.5">
+                          <Skeleton className="w-16 aspect-2/3 shrink-0 rounded-md" />
+                          <div className="flex-1 min-w-0 flex flex-col gap-1">
+                            <div className="h-4 flex items-center">
+                              <Skeleton className="h-2.5 w-1/4 rounded" />
+                            </div>
+                            <div className="h-[17.5px] flex items-center">
+                              <Skeleton className="h-3.5 w-3/4 rounded" />
+                            </div>
+                            <div className="h-4 flex items-center">
+                              <Skeleton className="h-2.5 w-1/2 rounded" />
+                            </div>
                           </div>
                         </div>
                       ))}

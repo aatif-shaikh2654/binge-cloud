@@ -387,21 +387,21 @@ const WatchLater = ({ initialWatchlist }: WatchLaterProps) => {
             <div className="flex flex-wrap items-center gap-2.5 pt-1">
               <Link
                 href={`/${spotlight.media_type}/watch?id=${spotlight.id}`}
-                className="h-10 px-4 rounded-lg bg-foreground text-background hover:bg-foreground/85 flex items-center gap-2 text-sm font-bold transition-colors"
+                className="h-10 px-5 rounded-full bg-primary text-white font-bold shadow-lg shadow-primary/30 hover:bg-blue-700 active:scale-[0.97] transition-all flex items-center gap-2 text-sm"
               >
                 <Play className="size-4 fill-current" />
                 Watch now
               </Link>
               <Link
                 href={`/${spotlight.media_type}/detail?id=${spotlight.id}`}
-                className="h-10 px-4 rounded-lg bg-muted text-foreground hover:bg-foreground/10 flex items-center text-sm font-bold transition-colors"
+                className="h-10 px-5 rounded-full bg-foreground/10 ring-1 ring-foreground/15 backdrop-blur-md text-foreground font-semibold hover:bg-foreground/20 active:scale-[0.97] transition-all flex items-center text-sm"
               >
                 Details
               </Link>
               <button
                 type="button"
                 onClick={pickRandom}
-                className="h-10 px-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-2 text-sm font-bold transition-colors cursor-pointer"
+                className="h-10 px-4 rounded-full text-muted-foreground hover:text-foreground hover:bg-foreground/10 flex items-center gap-2 text-sm font-semibold transition-colors cursor-pointer"
               >
                 <Shuffle className="size-4" />
                 Pick another

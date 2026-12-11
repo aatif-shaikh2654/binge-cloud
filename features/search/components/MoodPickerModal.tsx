@@ -477,11 +477,27 @@ const MoodPickerModal: React.FC = () => {
                 aria-label="Finding your picks"
               >
                 {Array.from({ length: 3 }, (_, i) => (
-                  <div key={i} className="flex flex-col gap-2.5">
+                  <div key={i} className="flex flex-col gap-3">
                     <Skeleton className="aspect-2/3 w-full rounded-lg" />
-                    <Skeleton className="h-4 w-3/4" />
-                    <Skeleton className="h-3 w-1/2" />
-                    <Skeleton className="h-9 w-full rounded-lg" />
+                    <div className="flex flex-col gap-1">
+                      <div className="h-5 flex items-center">
+                        <Skeleton className="h-3.5 w-3/4 rounded" />
+                      </div>
+                      <div className="h-4 flex items-center">
+                        <Skeleton className="h-2.5 w-1/2 rounded" />
+                      </div>
+                      <div className="mt-1 flex flex-col">
+                        {["w-full", "w-full", "w-2/3"].map((width, j) => (
+                          <div key={j} className="h-[22.75px] flex items-center">
+                            <Skeleton className={cn("h-3.5 rounded", width)} />
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="mt-auto flex items-center gap-2">
+                      <Skeleton className="h-10 flex-1 rounded-full" />
+                      <Skeleton className="size-10 shrink-0 rounded-full" />
+                    </div>
                   </div>
                 ))}
               </div>
@@ -540,7 +556,7 @@ const MoodPickerModal: React.FC = () => {
 
                       <div className="mt-auto flex items-center gap-2">
                         <Button
-                          variant="premium"
+                          variant="play"
                           className="h-10 flex-1 gap-1.5 text-sm"
                           onClick={() => {
                             setOpen(false);
@@ -564,10 +580,10 @@ const MoodPickerModal: React.FC = () => {
                           title={saved ? "Remove from Watchlist" : "Add to Watchlist"}
                           aria-label={saved ? "Remove from Watchlist" : "Add to Watchlist"}
                           className={cn(
-                            "flex size-10 shrink-0 items-center justify-center rounded-lg border-2 transition-colors cursor-pointer",
+                            "flex size-10 shrink-0 items-center justify-center rounded-full ring-1 ring-foreground/15 backdrop-blur-md active:scale-95 transition-all cursor-pointer",
                             saved
-                              ? "border-primary bg-primary text-white"
-                              : "border-border text-foreground hover:bg-muted",
+                              ? "bg-primary text-white hover:bg-blue-700"
+                              : "bg-foreground/10 text-foreground hover:bg-foreground/20",
                           )}
                         >
                           {saved ? (

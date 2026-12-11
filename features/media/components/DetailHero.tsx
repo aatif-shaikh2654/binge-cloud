@@ -24,9 +24,9 @@ import GenreBadge from "@/features/media/components/GenreBadge";
 
 /** Section wrapper for the split hero: artwork right, info panel left. */
 export const DETAIL_HERO_CLASS =
-  "relative w-full overflow-hidden bg-background lg:min-h-[min(calc(100vh-4rem),820px)] lg:flex lg:items-center";
+  "relative -mt-16 w-full overflow-hidden bg-background lg:min-h-[min(100vh,884px)] lg:flex lg:items-center";
 export const DETAIL_HERO_PANEL_CLASS =
-  "relative z-10 w-full max-w-2xl flex flex-col gap-4 px-6 lg:px-20 pt-[34vh] md:pt-[42vh] lg:pt-16 pb-8 lg:pb-16";
+  "relative z-10 w-full max-w-2xl flex flex-col gap-4 px-6 lg:px-20 pt-[calc(34vh+4rem)] md:pt-[calc(42vh+4rem)] lg:pt-32 pb-8 lg:pb-16";
 
 /** Vertical rhythm for slider rows on the detail pages (overrides BaseSwiperSlider's py). */
 export const DETAIL_ROW_CLASS = "py-6! md:py-8!";
@@ -88,7 +88,7 @@ export const HeroPlayLink: React.FC<HeroPlayLinkProps> = ({ href, onClick, resum
   <Link
     href={href}
     onClick={onClick}
-    className="h-12 px-7 rounded-lg bg-foreground text-background font-bold text-base flex items-center gap-2.5 hover:bg-foreground/85 transition-colors"
+    className="h-12 px-8 rounded-full bg-primary text-white font-bold shadow-lg shadow-primary/30 hover:bg-blue-700 active:scale-[0.97] transition-all text-base flex items-center gap-2.5"
   >
     {resumable ? <Play className="size-5 fill-current" /> : <FaPlay className="size-4" />}
     {label}
@@ -103,7 +103,7 @@ export const HeroSecondaryButton: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="h-12 px-6 rounded-lg bg-muted text-foreground font-semibold text-base flex items-center gap-2.5 hover:bg-foreground/10 transition-colors cursor-pointer"
+    className="h-12 px-6 rounded-full bg-foreground/10 ring-1 ring-foreground/15 backdrop-blur-md text-foreground font-semibold hover:bg-foreground/20 active:scale-[0.97] transition-all text-base flex items-center gap-2.5 cursor-pointer"
   >
     <Icon className="size-5" />
     {label}
@@ -120,10 +120,10 @@ export const HeroWatchlistButton: React.FC<{ inWatchlist: boolean; onClick: () =
     aria-label={inWatchlist ? "Remove from My List" : "Add to My List"}
     title={inWatchlist ? "Remove from My List" : "Add to My List"}
     className={cn(
-      "size-12 rounded-lg! border-2 transition-colors",
+      "size-12 rounded-full! ring-1 ring-foreground/15 backdrop-blur-md active:scale-95 transition-all",
       inWatchlist
-        ? "border-primary bg-primary text-white hover:bg-blue-700 hover:text-white"
-        : "border-border text-foreground hover:bg-muted",
+        ? "bg-primary text-white hover:bg-blue-700 hover:text-white"
+        : "bg-foreground/10 text-foreground hover:bg-foreground/20",
     )}
   >
     {inWatchlist ? <Bookmark className="size-5 fill-current" /> : <Plus className="size-5" />}
