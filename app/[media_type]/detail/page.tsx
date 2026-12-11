@@ -3,6 +3,7 @@ import { type MediaType } from "@/shared/types/common";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Detail } from "@/features/media";
+import ScrollToTop from "@/shared/components/layout/ScrollToTop";
 
 export const dynamic = "force-dynamic";
 
@@ -59,5 +60,10 @@ export default async function DetailPage({ params, searchParams }: PageProps) {
     notFound();
   }
 
-  return <Detail details={details} tmdbType={tmdbType} />;
+  return (
+    <>
+      <ScrollToTop scrollKey={`${tmdbType}:${id}`} />
+      <Detail details={details} tmdbType={tmdbType} />
+    </>
+  );
 }

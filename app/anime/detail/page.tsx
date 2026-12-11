@@ -2,6 +2,7 @@ import { getAnimeDetails } from "@/features/anime/services/anilist.service";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { AnimeDetail } from "@/features/anime";
+import ScrollToTop from "@/shared/components/layout/ScrollToTop";
 export const dynamic = "force-dynamic";
 
 interface PageProps {
@@ -47,5 +48,10 @@ export default async function AnimeDetailPage({ searchParams }: PageProps) {
     notFound();
   }
 
-  return <AnimeDetail details={details} />;
+  return (
+    <>
+      <ScrollToTop scrollKey={id} />
+      <AnimeDetail details={details} />
+    </>
+  );
 }
