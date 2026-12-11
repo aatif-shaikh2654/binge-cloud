@@ -3,7 +3,7 @@
 import { TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
 import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
 import { getSeasonDetails } from "@/features/media/services/all.service";
-import { useHistoryStore } from "@/features/history/store/useHistoryStore";
+import { isEpisodeWatched, useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { TMDBEpisode, type TMDBSeason } from "@/features/media/types/tmdb";
 import {
   Select,
@@ -14,7 +14,7 @@ import {
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { Calendar, Clock, Play, Star, Tv2 } from "lucide-react";
+import { Calendar, Check, Clock, Play, Star, Tv2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -195,6 +195,11 @@ const EpisodeSection: React.FC<EpisodeSectionProps> = ({
             const isCurrentlyWatching =
               historyItem?.season === selectedSeason &&
               historyItem?.episode === episode.episode_number;
+            const isWatched = isEpisodeWatched(
+              historyItem,
+              episode.episode_number,
+              selectedSeason,
+            );
 
             return (
               <Link
@@ -243,11 +248,16 @@ const EpisodeSection: React.FC<EpisodeSectionProps> = ({
                     EP {episode.episode_number}
                   </div>
 
-                  {isCurrentlyWatching && (
+                  {isCurrentlyWatching ? (
                     <div className="absolute top-2 left-2 md:top-3 md:left-3 px-2 py-1 bg-white text-blue-600 rounded text-[8px] font-black uppercase tracking-widest shadow-lg">
                       Watching
                     </div>
-                  )}
+                  ) : isWatched ? (
+                    <div className="absolute top-2 left-2 md:top-3 md:left-3 px-2 py-1 bg-emerald-500/90 text-white rounded text-[8px] font-black uppercase tracking-widest shadow-lg flex items-center gap-1">
+                      <Check className="w-2.5 h-2.5 stroke-[3]" />
+                      Watched
+                    </div>
+                  ) : null}
                 </div>
 
                 {/* Episode Info */}

@@ -43,6 +43,8 @@ const MovieCard: React.FC<MovieCardProps> = ({
     rating,
     releaseYear,
     isResumable,
+    historyItem,
+    progressPercent,
     watchUrl,
     resumeText,
     posterUrl,
@@ -147,11 +149,38 @@ const MovieCard: React.FC<MovieCardProps> = ({
             </div>
           )}
 
-          <div className="absolute top-3 left-3 flex items-center z-20 pointer-events-none">
+          <div className="absolute top-3 left-3 flex items-center gap-1.5 z-20 pointer-events-none">
             <span className="bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
               {currentMediaType}
             </span>
+            {!isWatchLaterPage && inWatchlist && (
+              <span
+                title="Saved in Watch Later"
+                className="bg-black/70 backdrop-blur-md border border-white/15 text-blue-400 p-1 rounded"
+              >
+                <Bookmark className="w-2.5 h-2.5 fill-blue-400" />
+              </span>
+            )}
           </div>
+          {!isWatchLaterPage && isResumable && (
+            <div className="absolute bottom-2.5 left-2.5 z-20 pointer-events-none">
+              <span className="bg-black/75 backdrop-blur-md border border-white/15 text-emerald-400 text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
+                {currentMediaType === "tv" && historyItem?.season && historyItem?.episode
+                  ? `S${historyItem.season} E${historyItem.episode}`
+                  : currentMediaType === "anime" && historyItem?.episode
+                    ? `EP ${historyItem.episode}`
+                    : "Watched"}
+              </span>
+            </div>
+          )}
+          {progressPercent > 0 && (
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/15 z-20 pointer-events-none">
+              <div
+                className="h-full bg-blue-500"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+          )}
           <div className="absolute top-3 right-3 flex items-center z-20">
             {isWatchLaterPage ? (
               <>

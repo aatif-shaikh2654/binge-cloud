@@ -19,10 +19,16 @@ export const POST = AsyncWrapper(async (req) => {
 
   const body = await req.json();
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  const { _id, createdAt, updatedAt, __v, ...cleanBody } = body;
+  const { _id, createdAt, updatedAt, __v, watchedEpisodes, ...cleanBody } = body;
   const updated = await History.findOneAndUpdate(
     { userId, id: body.id, media_type: body.media_type },
-    { ...cleanBody, userId },
+    {
+      $set: { ...cleanBody, userId },
+      // Merge so a stale or partial payload never drops episodes marked watched elsewhere
+      ...(Array.isArray(watchedEpisodes) && watchedEpisodes.length > 0
+        ? { $addToSet: { watchedEpisodes: { $each: watchedEpisodes } } }
+        : {}),
+    },
     { upsert: true, new: true },
   );
 

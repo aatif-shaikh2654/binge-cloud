@@ -1,7 +1,7 @@
 "use client";
 
 import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
-import { useHistoryStore } from "@/features/history/store/useHistoryStore";
+import { isEpisodeWatched, useHistoryStore } from "@/features/history/store/useHistoryStore";
 import {
   type AniListNextAiringEpisode,
   type AniListStreamingEpisode,
@@ -14,7 +14,7 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { cn } from "@/shared/lib/utils";
-import { Calendar, Play } from "lucide-react";
+import { Calendar, Check, Play } from "lucide-react";
 import Link from "next/link";
 import React, { useState } from "react";
 
@@ -180,6 +180,7 @@ const AnimeEpisodeSectionContent: React.FC<AnimeEpisodeSectionContentProps> = ({
             : null;
 
           const isCurrentlyWatching = historyItem?.episode === epNum;
+          const isWatched = isEpisodeWatched(historyItem, epNum);
 
           return (
             <Link
@@ -196,13 +197,18 @@ const AnimeEpisodeSectionContent: React.FC<AnimeEpisodeSectionContentProps> = ({
               <div className="flex items-center justify-between">
                 <span
                   className={cn(
-                    "text-[10px] font-black uppercase tracking-widest transition-colors",
+                    "text-[10px] font-black uppercase tracking-widest transition-colors flex items-center gap-1.5",
                     isCurrentlyWatching
                       ? "text-white"
-                      : "text-white/60 group-hover:text-blue-400",
+                      : isWatched
+                        ? "text-emerald-400"
+                        : "text-white/60 group-hover:text-blue-400",
                   )}
                 >
                   EP {epNum}
+                  {isWatched && !isCurrentlyWatching && (
+                    <Check className="w-3 h-3 text-emerald-400 stroke-[3]" />
+                  )}
                 </span>
                 <Play
                   className={cn(

@@ -13,6 +13,7 @@ export interface IHistory extends Document {
   watchedAt: number;
   currentTime?: number;
   duration?: number;
+  watchedEpisodes?: string[];
 }
 
 const HistorySchema = new Schema<IHistory>(
@@ -29,6 +30,7 @@ const HistorySchema = new Schema<IHistory>(
     watchedAt: { type: Number, required: true },
     currentTime: { type: Number, required: false },
     duration: { type: Number, required: false },
+    watchedEpisodes: { type: [String], default: [] },
   },
   {
     timestamps: true,

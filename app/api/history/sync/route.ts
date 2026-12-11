@@ -17,7 +17,7 @@ export const POST = AsyncWrapper(async (req) => {
     const userObjectId = new mongoose.Types.ObjectId(userId);
     const bulkOps = items.map((item: HistoryItem) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any, @typescript-eslint/no-unused-vars
-      const { _id, createdAt, updatedAt, __v, ...cleanItem } = item as any;
+      const { _id, createdAt, updatedAt, __v, watchedEpisodes, ...cleanItem } = item as any;
       return {
         updateOne: {
           filter: {
@@ -25,7 +25,12 @@ export const POST = AsyncWrapper(async (req) => {
             id: item.id,
             media_type: item.media_type,
           },
-          update: { $set: { ...cleanItem, userId: userObjectId } },
+          update: {
+            $set: { ...cleanItem, userId: userObjectId },
+            ...(Array.isArray(watchedEpisodes) && watchedEpisodes.length > 0
+              ? { $addToSet: { watchedEpisodes: { $each: watchedEpisodes } } }
+              : {}),
+          },
           upsert: true,
         },
       };

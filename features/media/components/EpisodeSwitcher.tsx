@@ -1,6 +1,7 @@
 "use client";
 
 import { getSeasonDetails } from "@/features/media/services/all.service";
+import { isEpisodeWatched, useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { type TMDBSeason } from "@/features/media/types/tmdb";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
@@ -13,7 +14,7 @@ import {
 } from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronRight, List, Loader2, Play } from "lucide-react";
+import { Check, ChevronRight, List, Loader2, Play } from "lucide-react";
 import Image from "next/image";
 import React, { useEffect, useRef, useState } from "react";
 
@@ -34,6 +35,10 @@ const EpisodeSwitcher: React.FC<EpisodeSwitcherProps> = ({
 }) => {
   const [open, setOpen] = useState(false);
   const [selectedSeason, setSelectedSeason] = useState(currentSeason);
+  const history = useHistoryStore((state) => state.history);
+  const historyItem = history.find(
+    (h) => h.id === tvId && h.media_type === "tv",
+  );
 
   const { data, isLoading } = useQuery({
     queryKey: ["episodes", tvId, selectedSeason],
@@ -156,11 +161,19 @@ const EpisodeSwitcher: React.FC<EpisodeSwitcherProps> = ({
                     <div className="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
 
                     {currentSeason === selectedSeason &&
-                      currentEpisode === episode.episode_number && (
-                        <div className="absolute inset-0 flex items-center justify-center bg-white/10 backdrop-blur-[1px]">
-                          <Play className="w-5 h-5 fill-white" />
-                        </div>
-                      )}
+                    currentEpisode === episode.episode_number ? (
+                      <div className="absolute inset-0 flex items-center justify-center bg-white/10 backdrop-blur-[1px]">
+                        <Play className="w-5 h-5 fill-white" />
+                      </div>
+                    ) : isEpisodeWatched(
+                        historyItem,
+                        episode.episode_number,
+                        selectedSeason,
+                      ) ? (
+                      <div className="absolute top-1 left-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center shadow">
+                        <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
+                      </div>
+                    ) : null}
                   </div>
 
                   <div className="flex-1 text-left min-w-0 py-0.5">

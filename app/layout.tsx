@@ -2,6 +2,8 @@ import BravePrompt from "@/shared/components/feedback/BravePrompt";
 import DisableInspect from "@/shared/components/feedback/DisableInspect";
 import Footer from "@/shared/components/layout/Footer";
 import Sidebar from "@/shared/components/layout/Sidebar";
+import GlobalCommandPalette from "@/features/search/components/GlobalCommandPalette";
+import MoodPickerModal from "@/features/search/components/MoodPickerModal";
 import { AuthProvider } from "@/shared/providers/AuthProvider";
 import QueryProvider from "@/shared/providers/QueryProvider";
 import { Toaster } from "@/shared/components/ui/sonner";
@@ -82,6 +84,8 @@ export default function RootLayout({
         <Toaster />
         <QueryProvider>
           <AuthProvider>
+            <GlobalCommandPalette />
+            <MoodPickerModal />
             <Sidebar />
             <div className="flex-1 flex flex-col min-w-0 lg:pl-20">
               <main className="flex-1">{children}</main>

@@ -1,17 +1,29 @@
 "use client";
 
 import { type AnimeServer } from "@/features/anime/constants/anime";
-import { useHistoryStore } from "@/features/history/store/useHistoryStore";
+import {
+  type HistoryItem,
+  useHistoryStore,
+} from "@/features/history/store/useHistoryStore";
 import { type AniListMediaDetail } from "@/features/anime/types/anilist";
+import { usePlayerStore } from "@/features/player/store/usePlayerStore";
+import { flushHistoryBeacon } from "@/features/player/utils/episodeNavigation";
 import { cn } from "@/shared/lib/utils";
 import { Loader2 } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import SlowStreamPrompt from "./SlowStreamPrompt";
+import UpNextOverlay from "./UpNextOverlay";
+
+const LOCAL_SAVE_INTERVAL_MS = 15 * 1000;
+const SERVER_SYNC_INTERVAL_MS = 60 * 1000;
 
 interface AnimePlayerProps {
   id: string;
   ep: number;
   currentServer: AnimeServer;
+  nextServer: AnimeServer;
+  onSwitchNextServer: () => void;
   totalCount: number;
   navigate: (newEp?: number, newServer?: string) => void;
   initialDetails: AniListMediaDetail;
@@ -21,16 +33,24 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
   id,
   ep,
   currentServer,
+  nextServer,
+  onSwitchNextServer,
   totalCount,
   navigate,
   initialDetails,
 }) => {
   const { addToHistory, history } = useHistoryStore();
-  const [isVideoLoaded, setIsVideoLoaded] = useState(false);
-  const latestProgressRef = useRef({ currentTime: 0, duration: 0 });
-  const lastSaveTimeRef = useRef(0);
+  const autoPlayNext = usePlayerStore((state) => state.autoPlayNext);
 
-  // Sync props to ref to avoid ESLint rules about refs in render and race conditions
+  const [isVideoLoaded, setIsVideoLoaded] = useState(false);
+  const [showUpNext, setShowUpNext] = useState(false);
+  const [upNextDismissed, setUpNextDismissed] = useState(false);
+
+  const latestProgressRef = useRef({ currentTime: 0, duration: 0 });
+  const lastLocalSaveRef = useRef(0);
+  const lastServerSyncRef = useRef(0);
+
+  // Sync props to ref to avoid race conditions
   const propsRef = useRef({
     id,
     ep,
@@ -39,6 +59,8 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
     addToHistory,
     totalCount,
     navigate,
+    autoPlayNext,
+    upNextDismissed,
   });
   useEffect(() => {
     propsRef.current = {
@@ -49,16 +71,21 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
       addToHistory,
       totalCount,
       navigate,
+      autoPlayNext,
+      upNextDismissed,
     };
   });
 
   const [initialStartTime, setInitialStartTime] = useState<number | null>(null);
 
-  // Reset progress tracking refs and initialStartTime when navigating to a new episode/server
+  // Reset progress tracking refs and Up Next state on navigation
   useEffect(() => {
     latestProgressRef.current = { currentTime: 0, duration: 0 };
-    lastSaveTimeRef.current = Date.now();
+    lastLocalSaveRef.current = Date.now();
+    lastServerSyncRef.current = Date.now();
     setInitialStartTime(null); // eslint-disable-line react-hooks/set-state-in-effect
+    setShowUpNext(false);
+    setUpNextDismissed(false);
   }, [id, ep, currentServer.id]);
 
   // Resolve start time from history once per navigation
@@ -71,14 +98,14 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
     );
 
     if (savedItem || history.length > 0) {
-      const time = savedItem?.currentTime && savedItem.currentTime > 10
-        ? Math.floor(savedItem.currentTime)
-        : 0;
+      const time =
+        savedItem?.currentTime && savedItem.currentTime > 10
+          ? Math.floor(savedItem.currentTime)
+          : 0;
       setInitialStartTime(time); // eslint-disable-line react-hooks/set-state-in-effect
     }
   }, [id, ep, currentServer.id, history, initialStartTime]);
 
-  // Background Image for Loader
   const backdropImage =
     initialDetails.bannerImage ||
     initialDetails.coverImage.extraLarge ||
@@ -109,12 +136,57 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
     videoUrl += `${separator}progress=${initialStartTime}`;
   }
 
-  // Reset loader when URL changes (Sync state with URL during render)
+  // Reset loader when URL changes
   const [prevUrl, setPrevUrl] = useState(videoUrl);
   if (videoUrl !== prevUrl) {
     setPrevUrl(videoUrl);
     setIsVideoLoaded(false);
   }
+
+  const buildHistoryPayload = useCallback(
+    (currentTime?: number, duration?: number): HistoryItem => {
+      const currentProps = propsRef.current;
+      const title =
+        currentProps.initialDetails.title.english ||
+        currentProps.initialDetails.title.romaji ||
+        currentProps.initialDetails.title.native ||
+        "Unknown Anime";
+      const poster =
+        currentProps.initialDetails.coverImage.extraLarge ||
+        currentProps.initialDetails.coverImage.large ||
+        "";
+      const backdrop = currentProps.initialDetails.bannerImage || poster;
+
+      return {
+        id: Number(currentProps.id),
+        media_type: "anime",
+        title,
+        poster_path: poster,
+        backdrop_path: backdrop,
+        server: currentProps.currentServer.id,
+        episode: currentProps.ep,
+        watchedAt: Date.now(),
+        ...(currentTime !== undefined ? { currentTime } : {}),
+        ...(duration !== undefined ? { duration } : {}),
+      };
+    },
+    [],
+  );
+
+  // Save the last known progress of the episode/server being left. Effect cleanups run
+  // before propsRef is updated, so the payload still describes the previous episode.
+  // Local only: a server write here could land after the new episode's entry.
+  useEffect(() => {
+    return () => {
+      const { currentTime, duration } = latestProgressRef.current;
+      if (currentTime > 0 && duration > 0) {
+        propsRef.current.addToHistory(
+          buildHistoryPayload(currentTime, duration),
+          { syncServer: false },
+        );
+      }
+    };
+  }, [id, ep, currentServer.id, buildHistoryPayload]);
 
   // Initial History Tracking
   useEffect(() => {
@@ -141,7 +213,7 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
     });
   }, [id, ep, currentServer.id, addToHistory, initialDetails]);
 
-  // Player Events Listener
+  // Player Events Listener + Unload Beacon Flush
   useEffect(() => {
     const trackProgress = (
       currentTime: number,
@@ -150,33 +222,54 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
     ) => {
       latestProgressRef.current = { currentTime, duration };
       const now = Date.now();
+      const currentProps = propsRef.current;
 
-      if (force || now - lastSaveTimeRef.current >= 5 * 60 * 1000) {
-        lastSaveTimeRef.current = now;
-        const currentProps = propsRef.current;
-        const title =
-          currentProps.initialDetails.title.english ||
-          currentProps.initialDetails.title.romaji ||
-          currentProps.initialDetails.title.native ||
-          "Unknown Anime";
-        const poster =
-          currentProps.initialDetails.coverImage.extraLarge ||
-          currentProps.initialDetails.coverImage.large ||
-          "";
-        const backdrop = currentProps.initialDetails.bannerImage || poster;
+      if (
+        currentProps.autoPlayNext &&
+        currentProps.ep < currentProps.totalCount &&
+        !currentProps.upNextDismissed &&
+        duration > 60 &&
+        duration - currentTime <= 15 &&
+        currentTime < duration - 1
+      ) {
+        setShowUpNext(true);
+      }
 
-        currentProps.addToHistory({
-          id: Number(currentProps.id),
-          media_type: "anime",
-          title,
-          poster_path: poster,
-          backdrop_path: backdrop,
-          server: currentProps.currentServer.id,
-          episode: currentProps.ep,
-          watchedAt: Date.now(),
-          currentTime,
-          duration,
+      const shouldSyncServer =
+        force || now - lastServerSyncRef.current >= SERVER_SYNC_INTERVAL_MS;
+      const shouldSaveLocal =
+        force || now - lastLocalSaveRef.current >= LOCAL_SAVE_INTERVAL_MS;
+
+      if (shouldSaveLocal || shouldSyncServer) {
+        lastLocalSaveRef.current = now;
+        if (shouldSyncServer) {
+          lastServerSyncRef.current = now;
+        }
+        currentProps.addToHistory(buildHistoryPayload(currentTime, duration), {
+          syncServer: shouldSyncServer,
         });
+      }
+    };
+
+    // End-of-episode auto-advance; honours "Cancel" on the Up Next card and the autoplay setting
+    const autoAdvance = () => {
+      const currentProps = propsRef.current;
+      if (!currentProps.autoPlayNext || currentProps.upNextDismissed) return;
+      if (currentProps.ep < currentProps.totalCount) {
+        currentProps.navigate(currentProps.ep + 1);
+      }
+    };
+
+    const flush = () => {
+      const { currentTime, duration } = latestProgressRef.current;
+      if (currentTime > 0 && duration > 0) {
+        flushHistoryBeacon(buildHistoryPayload(currentTime, duration));
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flush();
       }
     };
 
@@ -202,15 +295,12 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
 
             // Auto-next on completion
             if (duration > 0 && currentTime >= duration - 1) {
-              if (currentProps.ep < currentProps.totalCount) {
-                currentProps.navigate(currentProps.ep + 1);
-              }
+              autoAdvance();
             }
           }
         } else if (data.type === "MEDIA_DATA") {
           const mediaData = data.data;
 
-          // Save progress to local storage as requested by docs
           try {
             localStorage.setItem("vidNestProgress", JSON.stringify(mediaData));
           } catch (e) {
@@ -239,7 +329,6 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
             duration = animeProgress.duration;
           }
 
-          // Fallback to top-level properties if available directly
           if (currentTime === undefined && duration === undefined && mediaData) {
             currentTime = mediaData.currentTime ?? mediaData.watched;
             duration = mediaData.duration;
@@ -248,11 +337,8 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
           if (currentTime !== undefined && duration !== undefined) {
             trackProgress(currentTime, duration);
 
-            // Auto-next on completion
             if (duration > 0 && currentTime >= duration - 1) {
-              if (currentProps.ep < currentProps.totalCount) {
-                currentProps.navigate(currentProps.ep + 1);
-              }
+              autoAdvance();
             }
           }
         }
@@ -272,9 +358,7 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
             latestProgressRef.current.duration = duration;
           }
         } else if (data.type === "ended") {
-          if (currentProps.ep < currentProps.totalCount) {
-            currentProps.navigate(currentProps.ep + 1);
-          }
+          autoAdvance();
         }
         return;
       }
@@ -286,28 +370,22 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
         const currentTime = playerEvent.currentTime;
         const duration = playerEvent.duration;
 
-        // Auto-next on completion
         if (
           eventType === "complete" ||
           (duration > 0 && currentTime >= duration - 1)
         ) {
-          if (currentProps.ep < currentProps.totalCount) {
-            currentProps.navigate(currentProps.ep + 1);
-          }
+          autoAdvance();
         }
 
-        // Track progress
         if (currentTime !== undefined && duration !== undefined) {
           trackProgress(currentTime, duration);
         }
         return;
       }
 
-      // 3. Handle Legacy Player Events (Megaplay etc)
+      // 4. Handle Legacy Player Events (Megaplay etc)
       if (data.event === "complete") {
-        if (currentProps.ep < currentProps.totalCount) {
-          currentProps.navigate(currentProps.ep + 1);
-        }
+        autoAdvance();
       }
 
       if (data.type === "watching-log" || data.event === "time") {
@@ -321,14 +399,35 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
     };
 
     window.addEventListener("message", handleMessage);
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
     return () => {
       window.removeEventListener("message", handleMessage);
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       const { currentTime, duration } = latestProgressRef.current;
       if (currentTime > 0 && duration > 0) {
         trackProgress(currentTime, duration, true);
       }
     };
+  }, [buildHistoryPayload]);
+
+  const handlePlayNext = useCallback(() => {
+    if (ep >= totalCount) return;
+    setShowUpNext(false);
+    navigate(ep + 1);
+  }, [ep, totalCount, navigate]);
+
+  const handleDismissUpNext = useCallback(() => {
+    setShowUpNext(false);
+    setUpNextDismissed(true);
   }, []);
+
+  const animeTitle =
+    initialDetails.title.english ||
+    initialDetails.title.romaji ||
+    initialDetails.title.native ||
+    "Anime";
 
   return (
     <div className="relative w-full h-full">
@@ -348,7 +447,7 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
           <div className="relative z-20 flex flex-col items-center gap-4">
             <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
             <p className="text-white/60 font-medium animate-pulse">
-              Initializing Player...
+              Initializing {currentServer.name} ({currentServer.lang.toUpperCase()})...
             </p>
           </div>
         </div>
@@ -369,6 +468,23 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
         title={`Anime ${id} — Episode ${ep}`}
         scrolling="no"
       />
+
+      <SlowStreamPrompt
+        isLoaded={isVideoLoaded}
+        serverKey={`${videoUrl}-${currentServer.id}`}
+        nextServerName={`${nextServer.name} (${nextServer.lang.toUpperCase()})`}
+        onSwitchNextServer={onSwitchNextServer}
+      />
+
+      {ep < totalCount && (
+        <UpNextOverlay
+          visible={showUpNext && !upNextDismissed}
+          label={`Episode ${ep + 1}`}
+          title={animeTitle}
+          onPlayNow={handlePlayNext}
+          onDismiss={handleDismissUpNext}
+        />
+      )}
     </div>
   );
 };

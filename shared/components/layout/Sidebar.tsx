@@ -23,6 +23,7 @@ import {
   Search,
   Sparkles,
   Tv,
+  Wand2,
   X,
 } from "lucide-react";
 import Image from "next/image";
@@ -35,6 +36,7 @@ import { ForgotPasswordForm } from "@/features/auth";
 import { LoginForm } from "@/features/auth";
 import { SignupForm } from "@/features/auth";
 import { usePWAInstall } from "@/shared/hooks/usePWAInstall";
+import { openMoodPicker } from "@/features/search/components/GlobalCommandPalette";
 
 const sidebarItems = [
   { icon: Search, label: "Search", href: "/search" },
@@ -156,6 +158,19 @@ const Sidebar = () => {
               />
             );
           })}
+
+          {/* Mood Picker Button */}
+          <SidebarButton
+            onClick={() => {
+              setIsHovered(false);
+              openMoodPicker();
+            }}
+            icon={Wand2}
+            label="Mood Picker"
+            isHovered={isHovered}
+            className="text-blue-300/90 hover:text-white hover:bg-blue-600/15"
+            iconClassName="text-blue-400"
+          />
 
           {/* Install App Button */}
           {showInstallOption && (

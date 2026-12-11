@@ -18,12 +18,61 @@ export interface HistoryItem {
   watchedAt: number;
   currentTime?: number;
   duration?: number;
+  watchedEpisodes?: string[];
+}
+
+export function getEpisodeKey(
+  mediaType: "tv" | "anime",
+  episode: number,
+  season?: number,
+): string {
+  if (mediaType === "anime") return `ep${episode}`;
+  return `s${season ?? 1}e${episode}`;
+}
+
+export function isEpisodeWatched(
+  item: HistoryItem | undefined,
+  episode: number,
+  season?: number,
+): boolean {
+  if (!item) return false;
+  if (item.media_type === "movie") return false;
+  const key = getEpisodeKey(item.media_type, episode, season);
+  if (item.watchedEpisodes?.includes(key)) return true;
+  const isCurrent =
+    item.media_type === "anime"
+      ? item.episode === episode
+      : item.season === season && item.episode === episode;
+  return isCurrent && hasFinishedEpisode(item);
+}
+
+// Share of the runtime after which an episode counts as watched (end credits are skipped often).
+const WATCHED_THRESHOLD = 0.85;
+
+function hasFinishedEpisode(item: HistoryItem): boolean {
+  return (
+    !!item.currentTime &&
+    !!item.duration &&
+    item.currentTime / item.duration >= WATCHED_THRESHOLD
+  );
+}
+
+function historyEpisodeKey(item: HistoryItem): string | null {
+  if (!item.episode || item.media_type === "movie") return null;
+  return getEpisodeKey(item.media_type, item.episode, item.season);
+}
+
+function isLaterEpisode(next: HistoryItem, prev: HistoryItem): boolean {
+  const nextSeason = next.season ?? 0;
+  const prevSeason = prev.season ?? 0;
+  if (nextSeason !== prevSeason) return nextSeason > prevSeason;
+  return (next.episode ?? 0) > (prev.episode ?? 0);
 }
 
 interface HistoryState {
   history: HistoryItem[];
   setHistory: (items: HistoryItem[]) => void;
-  addToHistory: (item: HistoryItem) => void;
+  addToHistory: (item: HistoryItem, options?: { syncServer?: boolean }) => void;
   removeFromHistory: (id: number, media_type: string) => void;
   clearHistory: () => void;
 }
@@ -31,6 +80,7 @@ interface HistoryState {
 // Custom storage for IndexedDB using idb-keyval
 const idbStorage = {
   getItem: async (name: string): Promise<string | null> => {
+    if (typeof indexedDB === "undefined") return null;
     const isClient = typeof document !== "undefined";
     const isLoggedIn = isClient && document.cookie.includes("token=");
     if (isLoggedIn) {
@@ -40,6 +90,7 @@ const idbStorage = {
     return value ? JSON.stringify(value) : null;
   },
   setItem: async (name: string, value: string): Promise<void> => {
+    if (typeof indexedDB === "undefined") return;
     const isClient = typeof document !== "undefined";
     const isLoggedIn = isClient && document.cookie.includes("token=");
     if (isLoggedIn) {
@@ -49,6 +100,7 @@ const idbStorage = {
     await set(name, JSON.parse(value));
   },
   removeItem: async (name: string): Promise<void> => {
+    if (typeof indexedDB === "undefined") return;
     await del(name);
   },
 };
@@ -58,13 +110,16 @@ export const useHistoryStore = create<HistoryState>()(
     (set) => ({
       history: [],
       setHistory: (items) => set({ history: items }),
-      addToHistory: (item) => {
+      addToHistory: (item, options) => {
+        let finalMergedItem: HistoryItem = item;
         set((state) => {
           const existingItem = state.history.find(
             (h) => h.id === item.id && h.media_type === item.media_type,
           );
 
-          const mergedItem = { ...item };
+          const mergedItem: HistoryItem = { ...item };
+          const watchedSet = new Set<string>(existingItem?.watchedEpisodes || []);
+
           if (existingItem) {
             const isSameEpisode =
               item.media_type === "anime"
@@ -80,8 +135,36 @@ export const useHistoryStore = create<HistoryState>()(
               if (mergedItem.duration === undefined && existingItem.duration !== undefined) {
                 mergedItem.duration = existingItem.duration;
               }
+            } else {
+              // Leaving an episode: it counts as watched if it was played to the end,
+              // or if the user moved forward from a server that never reports progress.
+              const leftKey = historyEpisodeKey(existingItem);
+              const finished = hasFinishedEpisode(existingItem);
+              const movedOnWithoutTracking =
+                existingItem.duration === undefined &&
+                isLaterEpisode(item, existingItem);
+              if (leftKey && (finished || movedOnWithoutTracking)) {
+                watchedSet.add(leftKey);
+              }
             }
           }
+
+          const currentKey = historyEpisodeKey(mergedItem);
+          if (currentKey && hasFinishedEpisode(mergedItem)) {
+            watchedSet.add(currentKey);
+          }
+
+          if (item.watchedEpisodes?.length) {
+            for (const epKey of item.watchedEpisodes) {
+              watchedSet.add(epKey);
+            }
+          }
+
+          if (watchedSet.size > 0) {
+            mergedItem.watchedEpisodes = Array.from(watchedSet);
+          }
+
+          finalMergedItem = mergedItem;
 
           // Remove existing item if it exists (check both id and media_type)
           const filteredHistory = state.history.filter(
@@ -96,10 +179,11 @@ export const useHistoryStore = create<HistoryState>()(
           };
         });
         if (
+          (options?.syncServer ?? true) &&
           typeof document !== "undefined" &&
           document.cookie.includes("token=")
         ) {
-          apiAddToHistory(item).catch(() => {
+          apiAddToHistory(finalMergedItem).catch(() => {
             /* ignore error */
           });
         }

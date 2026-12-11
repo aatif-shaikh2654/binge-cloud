@@ -23,6 +23,9 @@ const MediaSlider = nextDynamic(
 const StreamingPlatforms = nextDynamic(
   () => import("@/features/media/components/StreamingPlatforms"),
 );
+const PersonalizedRows = nextDynamic(
+  () => import("@/features/media/components/PersonalizedRows"),
+);
 
 export const dynamic = "force-dynamic";
 
@@ -142,6 +145,8 @@ export default async function Home() {
       <Suspense fallback={<WatchHistorySkeleton />}>
         <WatchHistoryWrapper />
       </Suspense>
+
+      <PersonalizedRows />
 
       <Suspense fallback={<SliderSkeleton title="Streaming Platforms" />}>
         <StreamingPlatforms />

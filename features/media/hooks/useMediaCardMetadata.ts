@@ -151,6 +151,13 @@ export function useMediaCardMetadata({
   }, [history, movie.id, currentMediaType]);
 
   const isResumable = !!historyItem;
+  const progressPercent =
+    historyItem?.currentTime && historyItem?.duration && historyItem.duration > 0
+      ? Math.min(
+          100,
+          Math.max(0, (historyItem.currentTime / historyItem.duration) * 100),
+        )
+      : 0;
 
   const watchUrl = useMemo(() => {
     if (!isResumable) {
@@ -259,6 +266,8 @@ export function useMediaCardMetadata({
     rating,
     releaseYear,
     isResumable,
+    historyItem,
+    progressPercent,
     watchUrl,
     resumeText,
     posterUrl,

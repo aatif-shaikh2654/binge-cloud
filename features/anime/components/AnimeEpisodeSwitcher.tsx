@@ -1,6 +1,7 @@
 "use client";
 
 import { getAnimeDetails } from "@/features/anime/services/anilist.service";
+import { isEpisodeWatched, useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { type AniListMediaDetail } from "@/features/anime/types/anilist";
 import { buttonVariants } from "@/shared/components/ui/button";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
@@ -13,7 +14,7 @@ import {
 } from "@/shared/components/ui/sheet";
 import { cn } from "@/shared/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { List, Play } from "lucide-react";
+import { Check, List, Play } from "lucide-react";
 import React, { useEffect, useRef, useState } from "react";
 import {
   buildEpisodeMap,
@@ -46,6 +47,10 @@ const AnimeEpisodeSwitcher: React.FC<AnimeEpisodeSwitcherProps> = ({
   initialDetails,
 }) => {
   const [open, setOpen] = useState(false);
+  const history = useHistoryStore((state) => state.history);
+  const historyItem = history.find(
+    (h) => h.id === Number(animeId) && h.media_type === "anime",
+  );
 
   const { data: details, isLoading } = useQuery({
     queryKey: ["animeDetails", animeId],
@@ -203,11 +208,18 @@ const AnimeEpisodeSwitcher: React.FC<AnimeEpisodeSwitcherProps> = ({
                     <div className="flex-1 min-w-0">
                       <p
                         className={cn(
-                          "text-[11px] font-black uppercase tracking-widest",
-                          isActive ? "text-blue-400" : "text-white/30",
+                          "text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5",
+                          isActive
+                            ? "text-blue-400"
+                            : isEpisodeWatched(historyItem, epNum)
+                              ? "text-emerald-400"
+                              : "text-white/30",
                         )}
                       >
                         Episode {epNum}
+                        {!isActive && isEpisodeWatched(historyItem, epNum) && (
+                          <Check className="w-3 h-3 text-emerald-400 stroke-[3]" />
+                        )}
                       </p>
                       {cleanTitle && (
                         <p className="text-sm font-bold line-clamp-1 mt-0.5">

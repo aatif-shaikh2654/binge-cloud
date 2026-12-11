@@ -23,7 +23,7 @@ interface AnimeCardProps {
   disableHoverCard?: boolean;
 }
 
-const AnimeCard: React.FC<AnimeCardProps> = ({ anime, disableHoverCard }) => {
+const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard }) => {
   const router = useRouter();
   const [isHovered, setIsHovered] = useState(false);
 
@@ -71,6 +71,13 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, disableHoverCard }) => {
   );
 
   const isResumable = !!historyItem;
+  const progressPercent =
+    historyItem?.currentTime && historyItem?.duration && historyItem.duration > 0
+      ? Math.min(
+          100,
+          Math.max(0, (historyItem.currentTime / historyItem.duration) * 100),
+        )
+      : 0;
   const isMovie = anime.format === "MOVIE";
 
   const watchUrl = isResumable
@@ -131,22 +138,49 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, disableHoverCard }) => {
             </div>
           )}
 
-          {/* Latest Episode/Movie Badge */}
-          {isMovie ? (
-            <div className="absolute top-2 left-3">
-              <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
-                Movie
+          {/* Latest Episode/Movie Badge + Relation Badge */}
+          <div className="absolute top-2 left-3 right-3 flex items-center justify-between gap-1.5 z-10 pointer-events-none">
+            <div className="flex items-center gap-1.5">
+              {isMovie ? (
+                <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
+                  Movie
+                </span>
+              ) : (
+                latestEpisode != null &&
+                latestEpisode > 0 && (
+                  <span className="bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
+                    EP {latestEpisode}
+                  </span>
+                )
+              )}
+              {badge && (
+                <span className="bg-black/75 backdrop-blur-md border border-white/15 text-blue-300 text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
+                  {badge}
+                </span>
+              )}
+            </div>
+            {inWatchlist && (
+              <span className="bg-black/70 backdrop-blur-md border border-white/15 text-blue-400 p-1 rounded">
+                <Bookmark className="w-2.5 h-2.5 fill-blue-400" />
+              </span>
+            )}
+          </div>
+
+          {isResumable && (
+            <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none">
+              <span className="bg-black/75 backdrop-blur-md border border-white/15 text-emerald-400 text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
+                {historyItem?.episode ? `EP ${historyItem.episode}` : "Watched"}
               </span>
             </div>
-          ) : (
-            latestEpisode != null &&
-            latestEpisode > 0 && (
-              <div className="absolute top-2 left-3">
-                <span className="bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
-                  EP {latestEpisode}
-                </span>
-              </div>
-            )
+          )}
+
+          {progressPercent > 0 && (
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/15 z-10 pointer-events-none">
+              <div
+                className="h-full bg-blue-500"
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
           )}
         </div>
 

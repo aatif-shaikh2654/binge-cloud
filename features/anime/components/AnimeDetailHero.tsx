@@ -9,10 +9,10 @@ import { type MediaType } from "@/shared/types/common";
 import ZoomableImage from "@/shared/components/feedback/ZoomableImage";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { Bookmark, ChevronDown, ChevronUp, Play, Plus, Star } from "lucide-react";
+import { ArrowRight, Bookmark, ChevronDown, ChevronUp, Clock, Play, Plus, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FaPlay } from "react-icons/fa";
 import { toast } from "sonner";
 import GenreBadge from "@/features/media/components/GenreBadge";
@@ -97,6 +97,31 @@ const AnimeDetailHero: React.FC<AnimeDetailHeroProps> = ({ details }) => {
     ? `Resume Ep ${historyItem.episode}`
     : "Watch Now";
 
+  const [nowSec, setNowSec] = useState<number | null>(null);
+  useEffect(() => {
+    const t = setTimeout(() => setNowSec(Math.floor(Date.now() / 1000)), 0);
+    return () => clearTimeout(t);
+  }, []);
+
+  const airingCountdown = (() => {
+    const airingAt = details.nextAiringEpisode?.airingAt;
+    if (!airingAt || nowSec === null) return null;
+    const secs = airingAt - nowSec;
+    if (secs <= 0) return null;
+    const days = Math.floor(secs / 86400);
+    const hours = Math.floor((secs % 86400) / 3600);
+    if (days > 0) return `Ep ${details.nextAiringEpisode?.episode} in ${days}d ${hours}h`;
+    const mins = Math.floor((secs % 3600) / 60);
+    return `Ep ${details.nextAiringEpisode?.episode} in ${hours}h ${mins}m`;
+  })();
+
+  const prequelEdge = details.relations?.edges.find(
+    (e) => e.relationType === "PREQUEL" && e.node.type === "ANIME",
+  );
+  const sequelEdge = details.relations?.edges.find(
+    (e) => e.relationType === "SEQUEL" && e.node.type === "ANIME",
+  );
+
   return (
     <>
       {/* Cinematic backdrop */}
@@ -177,6 +202,12 @@ const AnimeDetailHero: React.FC<AnimeDetailHeroProps> = ({ details }) => {
                   {details.duration}m / ep
                 </span>
               )}
+              {airingCountdown && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-blue-500/10 border border-blue-500/20 text-blue-400 text-[10px] font-black uppercase tracking-wider">
+                  <Clock className="w-3 h-3" />
+                  {airingCountdown}
+                </span>
+              )}
             </div>
 
             {/* Title */}
@@ -248,6 +279,34 @@ const AnimeDetailHero: React.FC<AnimeDetailHeroProps> = ({ details }) => {
                 <Plus className="w-4 h-4 lg:w-5 lg:h-5" />
               )}
             </Button>
+
+            {prequelEdge && (
+              <Link
+                href={`/anime/detail?id=${prequelEdge.node.id}`}
+                className="inline-flex items-center gap-1.5 px-3.5 h-11 rounded-[10px] bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/80 hover:text-white transition-all"
+              >
+                <span className="text-[10px] font-black uppercase tracking-widest text-white/40">
+                  Prequel:
+                </span>
+                <span className="max-w-[140px] truncate">
+                  {prequelEdge.node.title.english || prequelEdge.node.title.romaji}
+                </span>
+              </Link>
+            )}
+            {sequelEdge && (
+              <Link
+                href={`/anime/detail?id=${sequelEdge.node.id}`}
+                className="inline-flex items-center gap-1.5 px-3.5 h-11 rounded-[10px] bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/25 text-xs font-bold text-blue-300 hover:text-white transition-all"
+              >
+                <span className="text-[10px] font-black uppercase tracking-widest text-blue-400">
+                  Sequel:
+                </span>
+                <span className="max-w-[140px] truncate">
+                  {sequelEdge.node.title.english || sequelEdge.node.title.romaji}
+                </span>
+                <ArrowRight className="w-3.5 h-3.5 text-blue-400" />
+              </Link>
+            )}
           </div>
 
           {/* Storyline */}

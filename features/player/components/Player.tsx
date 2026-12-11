@@ -2,17 +2,27 @@
 
 import { type PlayerServer } from "@/features/player/constants/player";
 import { TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
-import { useHistoryStore } from "@/features/history/store/useHistoryStore";
+import {
+  type HistoryItem,
+  useHistoryStore,
+} from "@/features/history/store/useHistoryStore";
+import { usePlayerStore } from "@/features/player/store/usePlayerStore";
+import {
+  flushHistoryBeacon,
+  type TvEpisodeTarget,
+} from "@/features/player/utils/episodeNavigation";
 import { type MediaType } from "@/shared/types/common";
 import { type TMDBMovie, type TMDBSeason } from "@/features/media/types/tmdb";
 import { cn } from "@/shared/lib/utils";
 import { Loader2 } from "lucide-react";
 import Image from "next/image";
-import React, { useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import SlowStreamPrompt from "./SlowStreamPrompt";
+import UpNextOverlay from "./UpNextOverlay";
+import { VidboltServer } from "./VidboltServer";
+import { VidfastServer } from "./VidfastServer";
 import { VidnestServer } from "./VidnestServer";
 import { VidsrcServer } from "./VidsrcServer";
-import { VidfastServer } from "./VidfastServer";
-import { VidboltServer } from "./VidboltServer";
 
 const TRACKING_COMPONENTS = {
   vidnest: VidnestServer,
@@ -21,12 +31,18 @@ const TRACKING_COMPONENTS = {
   vidbolt: VidboltServer,
 } as const;
 
+const LOCAL_SAVE_INTERVAL_MS = 15 * 1000;
+const SERVER_SYNC_INTERVAL_MS = 60 * 1000;
+
 interface PlayerProps {
   id: string;
   tmdbType: MediaType;
   currentServer: PlayerServer;
+  nextServer: PlayerServer;
+  onSwitchNextServer: () => void;
   season: number;
   episode: number;
+  nextEpisode: TvEpisodeTarget | null;
   details: TMDBMovie;
   seasons?: TMDBSeason[];
   onEpisodeChange: (s: number, e: number) => void;
@@ -36,30 +52,42 @@ const Player: React.FC<PlayerProps> = ({
   id,
   tmdbType,
   currentServer,
+  nextServer,
+  onSwitchNextServer,
   season,
   episode,
+  nextEpisode,
   details,
   seasons,
   onEpisodeChange,
 }) => {
   const addToHistory = useHistoryStore((state) => state.addToHistory);
   const history = useHistoryStore((state) => state.history);
+  const autoPlayNext = usePlayerStore((state) => state.autoPlayNext);
+
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
+  const [showUpNext, setShowUpNext] = useState(false);
+  const [upNextDismissed, setUpNextDismissed] = useState(false);
+
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const latestProgressRef = useRef({ currentTime: 0, duration: 0 });
-  const lastSaveTimeRef = useRef(0);
+  const lastLocalSaveRef = useRef(0);
+  const lastServerSyncRef = useRef(0);
 
-  // Sync props to ref to avoid ESLint rules about refs in render and race conditions
+  // Sync props to ref to avoid race conditions inside postMessage & unload listeners
   const propsRef = useRef({
     id,
     tmdbType,
     currentServer,
     season,
     episode,
+    nextEpisode,
     details,
     seasons,
     onEpisodeChange,
     addToHistory,
+    autoPlayNext,
+    upNextDismissed,
   });
   useEffect(() => {
     propsRef.current = {
@@ -68,20 +96,26 @@ const Player: React.FC<PlayerProps> = ({
       currentServer,
       season,
       episode,
+      nextEpisode,
       details,
       seasons,
       onEpisodeChange,
       addToHistory,
+      autoPlayNext,
+      upNextDismissed,
     };
   });
 
   const [initialStartTime, setInitialStartTime] = useState<number | null>(null);
 
-  // Reset progress tracking refs and initialStartTime when navigating to a new episode/season/movie/server
+  // Reset tracking refs and Up Next state when navigating
   useEffect(() => {
     latestProgressRef.current = { currentTime: 0, duration: 0 };
-    lastSaveTimeRef.current = Date.now();
+    lastLocalSaveRef.current = Date.now();
+    lastServerSyncRef.current = Date.now();
     setInitialStartTime(null); // eslint-disable-line react-hooks/set-state-in-effect
+    setShowUpNext(false);
+    setUpNextDismissed(false);
   }, [id, tmdbType, season, episode, currentServer.id]);
 
   // Resolve start time from history once per navigation
@@ -98,71 +132,141 @@ const Player: React.FC<PlayerProps> = ({
     );
 
     if (savedItem || history.length > 0) {
-      const time = savedItem?.currentTime && savedItem.currentTime > 10
-        ? Math.floor(savedItem.currentTime)
-        : 0;
+      const time =
+        savedItem?.currentTime && savedItem.currentTime > 10
+          ? Math.floor(savedItem.currentTime)
+          : 0;
       setInitialStartTime(time); // eslint-disable-line react-hooks/set-state-in-effect
     }
   }, [id, tmdbType, season, episode, currentServer.id, history, initialStartTime]);
 
   const imdbId = details?.external_ids?.imdb_id || details?.imdb_id;
-
   const showTitle = details?.name || details?.title || undefined;
 
   const videoUrl =
     tmdbType === "tv"
-      ? currentServer.tvUrl(id, season, episode, initialStartTime || undefined, imdbId, showTitle)
+      ? currentServer.tvUrl(
+          id,
+          season,
+          episode,
+          initialStartTime || undefined,
+          imdbId,
+          showTitle,
+        )
       : currentServer.movieUrl(id, initialStartTime || undefined, imdbId);
 
-  // Reset video loaded state when URL changes (Sync state with URL during render)
+  // Reset video loaded state when URL changes
   const [prevUrl, setPrevUrl] = useState(videoUrl);
   if (videoUrl !== prevUrl) {
     setPrevUrl(videoUrl);
     setIsVideoLoaded(false);
   }
 
-  const trackProgress = (
-    currentTime: number,
-    duration: number,
-    force = false,
-  ) => {
-    const currentProps = propsRef.current;
-    if (!currentProps.details) return;
-    latestProgressRef.current = { currentTime, duration };
-    const now = Date.now();
-
-    if (force || now - lastSaveTimeRef.current >= 5 * 60 * 1000) {
-      lastSaveTimeRef.current = now;
-      currentProps.addToHistory({
+  const buildHistoryPayload = useCallback(
+    (currentTime?: number, duration?: number): HistoryItem => {
+      const currentProps = propsRef.current;
+      return {
         id: Number(currentProps.id),
         media_type: currentProps.tmdbType,
         title:
-          currentProps.details.title ||
-          currentProps.details.name ||
+          currentProps.details?.title ||
+          currentProps.details?.name ||
           "Unknown",
-        poster_path: currentProps.details.poster_path || "",
-        backdrop_path: currentProps.details.backdrop_path || "",
+        poster_path: currentProps.details?.poster_path || "",
+        backdrop_path: currentProps.details?.backdrop_path || "",
         server: currentProps.currentServer.id,
         season:
           currentProps.tmdbType === "tv" ? currentProps.season : undefined,
         episode:
           currentProps.tmdbType === "tv" ? currentProps.episode : undefined,
         watchedAt: Date.now(),
-        currentTime,
-        duration,
-      });
-    }
-  };
+        ...(currentTime !== undefined ? { currentTime } : {}),
+        ...(duration !== undefined ? { duration } : {}),
+      };
+    },
+    [],
+  );
 
-  // Player Events Cleanup
+  const trackProgress = useCallback(
+    (currentTime: number, duration: number, force = false) => {
+      const currentProps = propsRef.current;
+      if (!currentProps.details) return;
+      latestProgressRef.current = { currentTime, duration };
+      const now = Date.now();
+
+      // Trigger Up Next countdown near the end of TV episodes
+      if (
+        currentProps.tmdbType === "tv" &&
+        currentProps.autoPlayNext &&
+        currentProps.nextEpisode &&
+        !currentProps.upNextDismissed &&
+        duration > 60 &&
+        duration - currentTime <= 15 &&
+        currentTime < duration - 1
+      ) {
+        setShowUpNext(true);
+      }
+
+      const shouldSyncServer =
+        force || now - lastServerSyncRef.current >= SERVER_SYNC_INTERVAL_MS;
+      const shouldSaveLocal =
+        force || now - lastLocalSaveRef.current >= LOCAL_SAVE_INTERVAL_MS;
+
+      if (shouldSaveLocal || shouldSyncServer) {
+        lastLocalSaveRef.current = now;
+        if (shouldSyncServer) {
+          lastServerSyncRef.current = now;
+        }
+        currentProps.addToHistory(buildHistoryPayload(currentTime, duration), {
+          syncServer: shouldSyncServer,
+        });
+      }
+    },
+    [buildHistoryPayload],
+  );
+
+  // Save the last known progress of the episode/server being left. Effect cleanups run
+  // before propsRef is updated, so the payload still describes the previous episode.
+  // Local only: a server write here could land after the new episode's entry.
   useEffect(() => {
     return () => {
+      const { currentTime, duration } = latestProgressRef.current;
+      if (currentTime > 0 && duration > 0 && propsRef.current.details) {
+        propsRef.current.addToHistory(
+          buildHistoryPayload(currentTime, duration),
+          { syncServer: false },
+        );
+      }
+    };
+  }, [id, tmdbType, season, episode, currentServer.id, buildHistoryPayload]);
+
+  // Flush progress on tab hide / page unload / component unmount
+  useEffect(() => {
+    const flush = () => {
+      const { currentTime, duration } = latestProgressRef.current;
+      if (currentTime > 0 && duration > 0 && propsRef.current.details) {
+        flushHistoryBeacon(buildHistoryPayload(currentTime, duration));
+      }
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        flush();
+      }
+    };
+
+    window.addEventListener("pagehide", flush);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      window.removeEventListener("pagehide", flush);
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
       const { currentTime, duration } = latestProgressRef.current;
       if (currentTime > 0 && duration > 0) {
         trackProgress(currentTime, duration, true);
       }
     };
-  }, []);
+  }, [buildHistoryPayload, trackProgress]);
 
   // Initial history entry
   useEffect(() => {
@@ -180,6 +284,25 @@ const Player: React.FC<PlayerProps> = ({
       watchedAt: Date.now(),
     });
   }, [id, tmdbType, details, currentServer.id, season, episode, addToHistory]);
+
+  const handlePlayNext = useCallback(() => {
+    if (!nextEpisode) return;
+    setShowUpNext(false);
+    onEpisodeChange(nextEpisode.season, nextEpisode.episode);
+  }, [nextEpisode, onEpisodeChange]);
+
+  const handleDismissUpNext = useCallback(() => {
+    setShowUpNext(false);
+    setUpNextDismissed(true);
+  }, []);
+
+  // End-of-episode auto-advance from the tracking servers; honours "Cancel" and the autoplay setting
+  const handleAutoAdvance = useCallback((s: number, e: number) => {
+    const { autoPlayNext: enabled, upNextDismissed: dismissed } =
+      propsRef.current;
+    if (!enabled || dismissed) return;
+    propsRef.current.onEpisodeChange(s, e);
+  }, []);
 
   const TrackingComponent = currentServer.trackingType
     ? TRACKING_COMPONENTS[currentServer.trackingType]
@@ -201,7 +324,7 @@ const Player: React.FC<PlayerProps> = ({
           <div className="relative z-20 flex flex-col items-center gap-4">
             <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
             <p className="text-white/60 font-medium animate-pulse">
-              Initializing Player...
+              Initializing {currentServer.name}...
             </p>
           </div>
         </div>
@@ -214,7 +337,7 @@ const Player: React.FC<PlayerProps> = ({
           season={season}
           episode={episode}
           seasons={seasons}
-          onEpisodeChange={onEpisodeChange}
+          onEpisodeChange={handleAutoAdvance}
           trackProgress={trackProgress}
           iframeRef={iframeRef}
         />
@@ -241,6 +364,23 @@ const Player: React.FC<PlayerProps> = ({
         onLoad={() => setIsVideoLoaded(true)}
         title="BingeCloud Video Player"
       />
+
+      <SlowStreamPrompt
+        isLoaded={isVideoLoaded}
+        serverKey={`${videoUrl}-${currentServer.id}`}
+        nextServerName={nextServer.name}
+        onSwitchNextServer={onSwitchNextServer}
+      />
+
+      {nextEpisode && (
+        <UpNextOverlay
+          visible={showUpNext && !upNextDismissed}
+          label={`Season ${nextEpisode.season} • Episode ${nextEpisode.episode}`}
+          title={details?.name || details?.title}
+          onPlayNow={handlePlayNext}
+          onDismiss={handleDismissUpNext}
+        />
+      )}
     </div>
   );
 };

@@ -6,8 +6,15 @@ export const metadata: Metadata = {
   description: "Search for your favorite movies and TV shows on Binge Cloud.",
 };
 
-const page = () => {
-  return <Search />;
+const page = async ({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string | string[] }>;
+}) => {
+  const { q } = await searchParams;
+  const initialQuery = typeof q === "string" ? q : "";
+  // Keyed so opening /search?q=... from the command palette resets the input
+  return <Search key={initialQuery} initialQuery={initialQuery} />;
 };
 
 export default page;
