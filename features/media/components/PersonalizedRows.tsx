@@ -7,21 +7,20 @@ import {
 } from "@/features/anime/services/anilist.service";
 import { useHistoryStore } from "@/features/history/store/useHistoryStore";
 import MediaSlider from "@/features/media/components/MediaSlider";
-import { getSimilarMedia } from "@/features/media/services/all.service";
 import {
-  openGlobalSearch,
-  openMoodPicker,
-} from "@/features/search/components/GlobalCommandPalette";
+  discoverMedia,
+  getMediaDetails,
+  getSimilarMedia,
+} from "@/features/media/services/all.service";
 import { useWatchlistStore } from "@/features/watchlist/store/useWatchlistStore";
 import { useQuery } from "@tanstack/react-query";
-import { Search, Sparkles, Wand2 } from "lucide-react";
 import React, { useSyncExternalStore } from "react";
 
 const emptySubscribe = () => () => {};
 
 /**
- * Renders a quick-discovery strip (Global Search + Mood Picker) and
- * personalized home rows based on the user's latest watched title and watchlist.
+ * Personalized home rows: "Because you love <genres>" from the top genres across recent history,
+ * or "Inspired by" from the watchlist when there is no history yet.
  */
 const PersonalizedRows: React.FC = () => {
   const isClient = useSyncExternalStore(
@@ -34,41 +33,87 @@ const PersonalizedRows: React.FC = () => {
 
   const anchorItem = history[0];
 
+  // Recent history drives the row: the most-watched kind (movie / tv / anime) and its top genres
+  const recentHistory = history.slice(0, 12);
+  const historyKey = recentHistory.map((h) => `${h.media_type}:${h.id}`).join(",");
+
   const { data: becauseWatchedData } = useQuery({
-    queryKey: [
-      "because-you-watched",
-      anchorItem?.media_type,
-      anchorItem?.id,
-    ],
+    queryKey: ["because-you-watched", historyKey],
     queryFn: async () => {
-      if (!anchorItem) return null;
-      if (anchorItem.media_type === "anime") {
-        const details = await getAnimeDetails(anchorItem.id);
-        if (!details?.genres?.length) return null;
-        const recs = await getAnimeByGenre(
-          details.genres.slice(0, 2),
-          anchorItem.id,
-          1,
-          16,
+      if (recentHistory.length === 0) return null;
+
+      const counts = { movie: 0, tv: 0, anime: 0 };
+      recentHistory.forEach((h) => counts[h.media_type]++);
+      const kind = (Object.keys(counts) as (keyof typeof counts)[]).reduce(
+        (a, b) => (counts[b] > counts[a] ? b : a),
+      );
+      const items = recentHistory.filter((h) => h.media_type === kind);
+      const watchedIds = new Set(
+        history.filter((h) => h.media_type === kind).map((h) => h.id),
+      );
+
+      // Score each genre by how often it shows up, giving recent titles more weight
+      const scores = new Map<string, { score: number; id?: number }>();
+      const addGenre = (name: string, weight: number, id?: number) => {
+        const prev = scores.get(name);
+        scores.set(name, { score: (prev?.score ?? 0) + weight, id });
+      };
+
+      if (kind === "anime") {
+        const details = await Promise.all(
+          items.map((h) => getAnimeDetails(h.id).catch(() => null)),
         );
+        details.forEach((d, i) =>
+          d?.genres?.forEach((g) => addGenre(g, items.length - i)),
+        );
+      } else {
+        const details = await Promise.all(
+          items.map((h) => getMediaDetails(h.id, kind).catch(() => null)),
+        );
+        details.forEach((d, i) =>
+          d?.genres?.forEach((g) => addGenre(g.name, items.length - i, g.id)),
+        );
+      }
+
+      const topGenres = [...scores.entries()]
+        .sort((a, b) => b[1].score - a[1].score)
+        .slice(0, 2);
+      if (topGenres.length === 0) return null;
+      const genreNames = topGenres.map(([name]) => name);
+
+      if (kind === "anime") {
+        const recs = await getAnimeByGenre(genreNames, items[0].id, 1, 24);
         return {
           kind: "anime" as const,
-          title: anchorItem.title,
-          items: recs.media || [],
+          genres: genreNames,
+          items: (recs.media || [])
+            .filter((m) => !watchedIds.has(Number(m.id)))
+            .slice(0, 18),
         };
       }
-      const res = await getSimilarMedia(anchorItem.id, anchorItem.media_type);
+
+      const res = await discoverMedia(kind, {
+        with_genres: topGenres.map(([, g]) => g.id).join(","),
+        sort_by: "popularity.desc",
+        "vote_count.gte": 100,
+      });
       return {
-        kind: anchorItem.media_type,
-        title: anchorItem.title,
-        items: (res.results || []).slice(0, 18),
+        kind,
+        genres: genreNames,
+        items: (res.results || [])
+          .filter((m) => !watchedIds.has(m.id))
+          .slice(0, 18),
       };
     },
-    enabled: isClient && !!anchorItem,
+    enabled: isClient && recentHistory.length > 0,
     staleTime: 10 * 60 * 1000,
   });
 
-  // Also allow TMDB recommendations from the first non-anime watchlist item if history is empty
+  const becauseTitle = becauseWatchedData
+    ? `Because you love ${becauseWatchedData.genres.join(" & ")}`
+    : "";
+
+  // Recommendations from the first non-anime watchlist item if history is empty
   const watchlistAnchor = !anchorItem
     ? watchlist.find((w) => w.media_type === "movie" || w.media_type === "tv")
     : undefined;
@@ -95,56 +140,16 @@ const PersonalizedRows: React.FC = () => {
 
   return (
     <>
-      {/* Sleek Quick Discovery Bar */}
-      <section className="px-6 lg:px-24 pt-4 pb-2">
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-4 rounded-2xl bg-card/70 border border-white/10 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className="p-2.5 rounded-xl bg-blue-600/15 border border-blue-500/25 shrink-0">
-              <Sparkles className="w-4 h-4 text-blue-400" />
-            </div>
-            <div>
-              <p className="text-sm font-black text-white tracking-tight">
-                Not sure what to watch next?
-              </p>
-              <p className="text-xs text-white/45 font-medium">
-                Pick a mood for instant picks, or press Cmd/Ctrl+K to search Movies, Series &amp; Anime.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              onClick={openGlobalSearch}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-bold text-white/80 hover:text-white transition-all cursor-pointer"
-            >
-              <Search className="w-3.5 h-3.5 text-white/60" />
-              <span>Quick Search</span>
-              <kbd className="hidden md:inline-block px-1.5 py-0.5 rounded bg-black/40 border border-white/10 text-[9px] font-black text-white/40">
-                ⌘K
-              </kbd>
-            </button>
-
-            <button
-              onClick={openMoodPicker}
-              className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-2 h-10 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-xs font-black uppercase tracking-wider text-white shadow-[0_0_20px_rgba(37,99,235,0.35)] transition-all cursor-pointer active:scale-95"
-            >
-              <Wand2 className="w-3.5 h-3.5" />
-              <span>Mood Picker</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
       {/* Personalized "Because You Watched" Row */}
       {isClient && becauseWatchedData && becauseWatchedData.items.length > 0 && (
         becauseWatchedData.kind === "anime" ? (
           <AnimeSlider
-            title={`Because You Watched ${becauseWatchedData.title}`}
+            title={becauseTitle}
             anime={becauseWatchedData.items}
           />
         ) : (
           <MediaSlider
-            title={`Because You Watched ${becauseWatchedData.title}`}
+            title={becauseTitle}
             movies={becauseWatchedData.items}
             media_type={becauseWatchedData.kind}
           />

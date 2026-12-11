@@ -8,11 +8,27 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { CiVolume, CiVolumeHigh, CiVolumeMute } from "react-icons/ci";
 
 interface HeroBackdropProps {
-  details: TMDBMovie;
+  /** TMDB title; its backdrop (or poster) is used when `imageUrl` is not given */
+  details?: TMDBMovie;
+  /** Absolute artwork URL (e.g. an AniList banner) */
+  imageUrl?: string | null;
+  alt?: string;
+  /** YouTube video ids, played muted in order behind the artwork */
   videoKeys: string[];
+  imageClassName?: string;
 }
 
-const HeroBackdrop: React.FC<HeroBackdropProps> = ({ details, videoKeys }) => {
+/**
+ * Detail hero artwork: sits on the right ~66% on desktop and fades into the page,
+ * full-bleed at the top on mobile. Plays trailers muted with a volume control.
+ */
+const HeroBackdrop: React.FC<HeroBackdropProps> = ({
+  details,
+  imageUrl,
+  alt,
+  videoKeys,
+  imageClassName,
+}) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
   const [isMuted, setIsMuted] = useState(true);
@@ -101,6 +117,7 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({ details, videoKeys }) => {
 
   // --- Cmd+M / Ctrl+M keybinding ---
   useEffect(() => {
+    if (!videoKey) return;
     const handleKey = (e: KeyboardEvent) => {
       const isMac = /Mac|iPhone|iPad|iPod/.test(navigator.userAgent);
       const modifier = isMac ? e.metaKey : e.ctrlKey;
@@ -111,7 +128,7 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({ details, videoKeys }) => {
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [toggleMute]);
+  }, [toggleMute, videoKey]);
 
   // Cleanup hide timer on unmount
   useEffect(() => {
@@ -127,31 +144,34 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({ details, videoKeys }) => {
         ? CiVolume
         : CiVolumeHigh;
 
+  const tmdbPath = details?.backdrop_path || details?.poster_path;
+  const src = imageUrl || (tmdbPath ? `${TMDB_IMAGE_BASE_URL}/original${tmdbPath}` : null);
+  const shownVolume = isMuted ? 0 : volume;
+
   return (
-    <>
-      {/* Cinematic Background Backdrop */}
-      <div className="absolute inset-0 w-full h-[58vh] md:h-[80vh] lg:h-screen overflow-hidden bg-background">
-        {/* Base Image */}
-        {details.backdrop_path || details.poster_path ? (
+    <div className="absolute inset-x-0 top-0 h-[56vh] md:h-[64vh] lg:inset-x-auto lg:right-0 lg:h-full lg:w-[66%]">
+      <div className="absolute inset-0 overflow-hidden bg-background">
+        {src && (
           <Image
-            src={`${TMDB_IMAGE_BASE_URL}/original${details.backdrop_path || details.poster_path}`}
-            alt={details.title || details.name || "Backdrop"}
+            src={src}
+            alt={alt || details?.title || details?.name || ""}
             fill
-            sizes="100vw"
-            className="object-cover opacity-50 md:opacity-40 blur-none md:blur-[1px] scale-105 animate-in fade-in duration-1000"
+            sizes="(max-width: 1024px) 100vw, 66vw"
+            className={cn("object-cover animate-in fade-in duration-700", imageClassName)}
             priority
           />
-        ) : null}
+        )}
 
-        {/* Video Layer */}
+        {/* Trailer */}
         {videoKey && (
-          <div className="absolute w-full h-full pointer-events-none">
+          <div className="absolute inset-0 pointer-events-none" aria-hidden>
             <iframe
               key={videoKey}
               ref={iframeRef}
+              title="Trailer"
               src={`https://www.youtube.com/embed/${videoKey}?autoplay=1&mute=1&controls=0&modestbranding=1&rel=0&showinfo=0&loop=0&enablejsapi=1&disablekb=1&iv_load_policy=3&playsinline=1&fs=0&vq=hd1080`}
               className={cn(
-                "w-full h-full scale-[2.5] md:scale-[1.8] lg:scale-[1.5] transition-opacity duration-1000",
+                "w-full h-full scale-[2.5] md:scale-[1.8] lg:scale-[1.6] transition-opacity duration-1000",
                 isVideoLoaded ? "opacity-100" : "opacity-0",
               )}
               onLoad={() => setIsVideoLoaded(true)}
@@ -159,15 +179,17 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({ details, videoKeys }) => {
             />
           </div>
         )}
-
-        {/* Dark Overlays */}
-        <div className="absolute bottom-0 w-full h-1/2 bg-linear-to-t from-background via-background/30 md:via-background/50 to-transparent" />
       </div>
 
-      {/* Volume Control */}
+      {/* Fades into the page: bottom on all sizes, left edge on desktop */}
+      <div className="absolute inset-x-0 top-0 -bottom-1 bg-linear-to-t from-background via-background/60 to-transparent lg:via-transparent pointer-events-none" />
+      {/* Starts a few px outside the artwork to hide the anti-aliased image edge */}
+      <div className="absolute inset-y-0 -left-1 hidden lg:block w-2/5 bg-linear-to-r from-background via-background/40 to-transparent pointer-events-none" />
+
+      {/* Volume control (sits on the artwork, so always dark) */}
       {videoKey && (
         <div
-          className="absolute md:top-10 md:right-8 top-7 right-6 z-50 flex flex-col items-center gap-2"
+          className="dark absolute top-4 right-4 lg:top-6 lg:right-6 z-20 flex flex-row-reverse items-center gap-2"
           onMouseEnter={revealSlider}
           onMouseLeave={() => {
             if (hideTimerRef.current) clearTimeout(hideTimerRef.current);
@@ -177,61 +199,53 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({ details, videoKeys }) => {
             );
           }}
         >
-          {/* Mute / Volume icon button */}
           <button
+            type="button"
             onClick={() => {
               toggleMute();
               revealSlider();
             }}
-            title={`${isMuted ? "Unmute" : "Mute"} (⌘M)`}
-            className="size-12 lg:size-14 flex items-center justify-center rounded-full bg-black/40 hover:bg-black/60 backdrop-blur-md border border-white/20 transition-all duration-300 hover:scale-105 hover:border-white/40 active:scale-95"
+            title={`${isMuted ? "Unmute" : "Mute"} trailer (⌘M)`}
+            aria-label={isMuted ? "Unmute trailer" : "Mute trailer"}
+            className="size-11 flex items-center justify-center rounded-full bg-black/70 border border-white/25 text-white hover:bg-black/85 transition-colors cursor-pointer"
           >
-            <VolumeIcon className="w-5 h-5 lg:w-6 lg:h-6 text-white transition-all duration-200" />
+            <VolumeIcon className="size-5" />
           </button>
 
-          {/* Vertical slider — slides down below button */}
           <div
             className={cn(
-              "flex flex-col items-center overflow-hidden transition-all duration-500 ease-in-out",
+              "h-11 flex items-center px-4 rounded-full bg-black/70 transition-all duration-300",
               showVolumeSlider
-                ? "max-h-40 opacity-100 translate-y-0"
-                : "max-h-0 opacity-0 -translate-y-1 pointer-events-none",
+                ? "opacity-100 translate-x-0"
+                : "opacity-0 translate-x-2 pointer-events-none",
             )}
           >
-            {/* Pill container */}
             <input
               type="range"
               min={0}
               max={100}
               step={1}
-              value={isMuted ? 0 : volume}
+              value={shownVolume}
+              aria-label="Trailer volume"
               onChange={(e) => {
                 revealSlider();
                 changeVolume(Number(e.target.value));
               }}
               className={cn(
-                "appearance-none cursor-pointer outline-none focus:outline-none focus-visible:outline-none",
-                "w-1.5 h-24",
-                "[writing-mode:vertical-lr] [direction:rtl]",
-                "[&::-webkit-slider-runnable-track]:rounded-full",
-                "[&::-webkit-slider-runnable-track]:bg-white/15",
-                "[&::-webkit-slider-thumb]:appearance-none",
-                "[&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5",
+                "w-24 h-1.5 appearance-none cursor-pointer rounded-full outline-none",
+                "[&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:size-3.5",
                 "[&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-white",
-                "[&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:duration-150",
-                "[&::-webkit-slider-thumb]:hover:scale-125",
-                "[&::-moz-range-thumb]:w-3.5 [&::-moz-range-thumb]:h-3.5",
-                "[&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-0",
+                "[&::-moz-range-thumb]:size-3.5 [&::-moz-range-thumb]:rounded-full",
+                "[&::-moz-range-thumb]:bg-white [&::-moz-range-thumb]:border-0",
               )}
               style={{
-                background: `linear-gradient(to top, white ${isMuted ? 0 : volume}%, rgba(255,255,255,0.15) ${isMuted ? 0 : volume}%)`,
-                borderRadius: "999px",
+                background: `linear-gradient(to right, #ffffff ${shownVolume}%, rgba(255,255,255,0.25) ${shownVolume}%)`,
               }}
             />
           </div>
         </div>
       )}
-    </>
+    </div>
   );
 };
 

@@ -58,10 +58,10 @@ export const GET = AsyncWrapper(async (request: NextRequest) => {
           },
         });
       } catch {
-        throw new ErrorHandler(500, "Failed to connect to TMDB API", networkError);
+        throw new ErrorHandler(500, "Failed to connect to the media service", networkError);
       }
     } else {
-      throw new ErrorHandler(500, "Failed to connect to TMDB API", networkError);
+      throw new ErrorHandler(500, "Failed to connect to the media service", networkError);
     }
   }
 

@@ -10,7 +10,13 @@ import {
   SelectValue,
 } from "@/shared/components/ui/select";
 import { cn } from "@/shared/lib/utils";
-import { FilterX, Sparkles } from "lucide-react";
+import { RotateCcw, Sparkles } from "lucide-react";
+import {
+  filterFieldClass,
+  filterLabelClass,
+  filterTriggerActiveClass,
+  filterTriggerClass,
+} from "./FilterBarContainer";
 import React from "react";
 import { type SearchFilters } from "./Search";
 
@@ -26,7 +32,6 @@ interface FilterPanelProps {
   clearFilters: () => void;
   totalResults: number;
   resultsCount: number;
-  contentTypes: { id: string; label: string }[];
   sortOptions: { id: string; label: string }[];
   ratingPresets: { id: string; label: string; min: number }[];
   runtimePresets: { id: string; label: string }[];
@@ -62,6 +67,33 @@ const QUICK_PRESETS: { label: string; filters: Partial<SearchFilters> }[] = [
   },
 ];
 
+const chipClass = (active: boolean) =>
+  cn(
+    "h-9 px-4 rounded-lg text-sm font-semibold transition-colors cursor-pointer shrink-0",
+    active
+      ? "bg-foreground text-background"
+      : "bg-muted text-muted-foreground hover:text-foreground",
+  );
+
+const FilterGroup = ({
+  title,
+  icon,
+  children,
+}: {
+  title: string;
+  icon?: React.ReactNode;
+  children: React.ReactNode;
+}) => (
+  <div className="flex flex-col gap-3">
+    <h3 className="flex items-center gap-2 text-sm font-bold text-foreground">
+      {icon}
+      {title}
+    </h3>
+    {children}
+  </div>
+);
+
+/** Filter panel shown under the Search header: presets, genres, selects and rating. */
 const FilterPanel: React.FC<FilterPanelProps> = ({
   filters,
   updateFilter,
@@ -71,7 +103,6 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
   clearFilters,
   totalResults,
   resultsCount,
-  contentTypes,
   sortOptions,
   ratingPresets,
   runtimePresets,
@@ -104,308 +135,284 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
     contentType !== "all";
 
   return (
-    <div className="bg-card border border-white/5 rounded-xl p-6 space-y-7">
-      {/* Quick Presets */}
-      <div className="space-y-3">
-        <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/30 flex items-center gap-1.5">
-          <Sparkles className="w-3 h-3 text-blue-400" />
-          Quick Vibes & Regions
-        </h4>
-        <div className="flex flex-wrap gap-2">
-          {QUICK_PRESETS.map((preset) => (
-            <button
-              key={preset.label}
-              onClick={() => applyPreset(preset.filters)}
-              className="px-3.5 py-1.5 rounded-full text-[10px] font-bold bg-white/5 hover:bg-blue-600/20 border border-white/10 hover:border-blue-500/40 text-white/70 hover:text-white transition-all cursor-pointer"
-            >
-              {preset.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Content Type */}
-      <div className="space-y-3">
-        <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/30">
-          Content Type
-        </h4>
-        <div className="flex flex-wrap gap-2">
-          {contentTypes.map((type) => (
-            <button
-              key={type.id}
-              onClick={() =>
-                updateFilter(
-                  "contentType",
-                  type.id as SearchFilters["contentType"],
-                )
-              }
-              className={cn(
-                "px-4 py-1.5 rounded-full text-[10px] font-bold transition-all cursor-pointer",
-                contentType === type.id
-                  ? "bg-blue-600 text-white"
-                  : "bg-muted text-white/40 hover:text-white",
-              )}
-            >
-              {type.label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Genres */}
-      <div className="space-y-3">
-        <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/30">
-          {isAnime ? "Anime Genre" : "Genre"}
-        </h4>
-        {isAnime ? (
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => updateFilter("animeGenres", [])}
-              className={cn(
-                "px-4 py-1.5 rounded-full text-[10px] font-bold transition-all cursor-pointer",
-                animeGenres.length === 0
-                  ? "bg-blue-600 text-white"
-                  : "bg-muted text-white/40 hover:text-white",
-              )}
-            >
-              All Genres
-            </button>
-            {ANILIST_GENRES.map((genre) => (
-              <button
-                key={genre}
-                onClick={() => toggleAnimeGenre(genre)}
-                className={cn(
-                  "px-4 py-1.5 rounded-full text-[10px] font-bold transition-all cursor-pointer",
-                  animeGenres.includes(genre)
-                    ? "bg-white/10 text-blue-400 border border-blue-500/30"
-                    : "bg-muted text-white/40 hover:text-white",
-                )}
-              >
-                {genre}
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="flex flex-wrap gap-2">
-            <button
-              onClick={() => updateFilter("selectedGenres", [])}
-              className={cn(
-                "px-4 py-1.5 rounded-full text-[10px] font-bold transition-all cursor-pointer",
-                selectedGenres.length === 0
-                  ? "bg-blue-600 text-white"
-                  : "bg-muted text-white/40 hover:text-white",
-              )}
-            >
-              All Genres
-            </button>
-            {Object.entries(TMDB_GENRES).map(([id, label]) => (
-              <button
-                key={id}
-                onClick={() => toggleGenre(parseInt(id))}
-                className={cn(
-                  "px-4 py-1.5 rounded-full text-[10px] font-bold transition-all cursor-pointer",
-                  selectedGenres.includes(parseInt(id))
-                    ? "bg-white/10 text-blue-400 border border-blue-500/30"
-                    : "bg-muted text-white/40 hover:text-white",
-                )}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Selectors */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        {/* From Year */}
-        <div className="space-y-2 relative">
-          <div className="absolute -top-2 left-3 px-1 bg-card z-10 text-[9px] font-bold uppercase tracking-widest text-white/30">
-            {isAnime ? "Year" : "From Year"}
-          </div>
-          <Select
-            value={fromYear}
-            onValueChange={(val) => updateFilter("fromYear", val as string)}
+    <div className="flex flex-col gap-6">
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-12">
+        {/* Left: presets + genres */}
+        <div className="flex flex-col gap-6 min-w-0">
+          <FilterGroup
+            title="Quick picks"
+            icon={<Sparkles className="size-4 text-primary" aria-hidden />}
           >
-            <SelectTrigger className="w-full bg-transparent border-white/10 text-white/80 h-10 text-[11px] font-bold">
-              <SelectValue placeholder="Any" />
-            </SelectTrigger>
-            <SelectContent className="bg-popover border-white/10">
-              <SelectItem value="Any">Any</SelectItem>
-              {years.map((year) => (
-                <SelectItem key={year} value={year}>
-                  {year}
-                </SelectItem>
+            <div className="flex flex-wrap gap-2">
+              {QUICK_PRESETS.map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => applyPreset(preset.filters)}
+                  className="h-9 px-4 rounded-lg text-sm font-semibold border border-border bg-card text-foreground hover:bg-muted transition-colors cursor-pointer"
+                >
+                  {preset.label}
+                </button>
               ))}
-            </SelectContent>
-          </Select>
+            </div>
+          </FilterGroup>
+
+          <FilterGroup title={isAnime ? "Anime genres" : "Genres"}>
+            <div className="flex flex-wrap gap-2">
+              {isAnime ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => updateFilter("animeGenres", [])}
+                    className={chipClass(animeGenres.length === 0)}
+                  >
+                    All genres
+                  </button>
+                  {ANILIST_GENRES.map((genre) => (
+                    <button
+                      key={genre}
+                      type="button"
+                      aria-pressed={animeGenres.includes(genre)}
+                      onClick={() => toggleAnimeGenre(genre)}
+                      className={chipClass(animeGenres.includes(genre))}
+                    >
+                      {genre}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => updateFilter("selectedGenres", [])}
+                    className={chipClass(selectedGenres.length === 0)}
+                  >
+                    All genres
+                  </button>
+                  {Object.entries(TMDB_GENRES).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      aria-pressed={selectedGenres.includes(parseInt(id))}
+                      onClick={() => toggleGenre(parseInt(id))}
+                      className={chipClass(selectedGenres.includes(parseInt(id)))}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </>
+              )}
+            </div>
+          </FilterGroup>
         </div>
 
-        {/* To Year */}
-        {!isAnime && (
-          <div className="space-y-2 relative">
-            <div className="absolute -top-2 left-3 px-1 bg-card z-10 text-[9px] font-bold uppercase tracking-widest text-white/30">
-              To Year
-            </div>
-            <Select
-              value={toYear}
-              onValueChange={(val) => updateFilter("toYear", val as string)}
-            >
-              <SelectTrigger className="w-full bg-transparent border-white/10 text-white/80 h-10 text-[11px] font-bold">
-                <SelectValue placeholder="Any" />
-              </SelectTrigger>
-              <SelectContent className="bg-popover border-white/10">
-                <SelectItem value="Any">Any</SelectItem>
-                {years.map((year) => (
-                  <SelectItem key={year} value={year}>
-                    {year}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+        {/* Right: selects + rating */}
+        <div className="flex flex-col gap-6 min-w-0">
+          <FilterGroup title="Refine">
+            <div className="grid grid-cols-2 gap-x-3 gap-y-4">
+              <div className={filterFieldClass}>
+                <span className={filterLabelClass}>
+                  {isAnime ? "Year" : "From year"}
+                </span>
+                <Select
+                  value={fromYear}
+                  onValueChange={(val) => updateFilter("fromYear", val as string)}
+                >
+                  <SelectTrigger
+                    className={cn(
+                      filterTriggerClass,
+                      fromYear !== "Any" && filterTriggerActiveClass,
+                    )}
+                  >
+                    <SelectValue placeholder="Any" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Any">Any</SelectItem>
+                    {years.map((year) => (
+                      <SelectItem key={year} value={year}>
+                        {year}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
 
-        {/* Language */}
-        {!isAnime && (
-          <div className="space-y-2 relative">
-            <div className="absolute -top-2 left-3 px-1 bg-card z-10 text-[9px] font-bold uppercase tracking-widest text-white/30">
-              Language
-            </div>
-            <Select
-              value={language}
-              onValueChange={(val) => updateFilter("language", val as string)}
-            >
-              <SelectTrigger className="w-full bg-transparent border-white/10 text-white/80 h-10 text-[11px] font-bold">
-                <SelectValue placeholder="All" />
-              </SelectTrigger>
-              <SelectContent className="bg-popover border-white/10">
-                {languages.map((lang) => (
-                  <SelectItem key={lang.id} value={lang.id}>
-                    {lang.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+              {!isAnime && (
+                <div className={filterFieldClass}>
+                  <span className={filterLabelClass}>To year</span>
+                  <Select
+                    value={toYear}
+                    onValueChange={(val) => updateFilter("toYear", val as string)}
+                  >
+                    <SelectTrigger
+                      className={cn(
+                        filterTriggerClass,
+                        toYear !== "Any" && filterTriggerActiveClass,
+                      )}
+                    >
+                      <SelectValue placeholder="Any" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Any">Any</SelectItem>
+                      {years.map((year) => (
+                        <SelectItem key={year} value={year}>
+                          {year}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
-        {/* Runtime (movie lengths only) */}
-        {!isAnime && contentType !== "tv" && (
-          <div className="space-y-2 relative">
-            <div className="absolute -top-2 left-3 px-1 bg-card z-10 text-[9px] font-bold uppercase tracking-widest text-white/30">
-              Runtime
-            </div>
-            <Select
-              value={runtime}
-              onValueChange={(val) => updateFilter("runtime", val as string)}
-            >
-              <SelectTrigger className="w-full bg-transparent border-white/10 text-white/80 h-10 text-[11px] font-bold">
-                <SelectValue placeholder="Any Length" />
-              </SelectTrigger>
-              <SelectContent className="bg-popover border-white/10">
-                {runtimePresets.map((rp) => (
-                  <SelectItem key={rp.id} value={rp.id}>
-                    {rp.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+              {!isAnime && (
+                <div className={filterFieldClass}>
+                  <span className={filterLabelClass}>Language</span>
+                  <Select
+                    value={language}
+                    onValueChange={(val) => updateFilter("language", val as string)}
+                  >
+                    <SelectTrigger
+                      className={cn(
+                        filterTriggerClass,
+                        language !== "all" && filterTriggerActiveClass,
+                      )}
+                    >
+                      <SelectValue placeholder="All Languages">
+                        {languages.find((l) => l.id === language)?.label}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {languages.map((lang) => (
+                        <SelectItem key={lang.id} value={lang.id}>
+                          {lang.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
-        {/* Min Rating */}
-        {!isAnime && (
-          <div className="space-y-2 relative">
-            <div className="absolute -top-2 left-3 px-1 bg-card z-10 text-[9px] font-bold uppercase tracking-widest text-white/30">
-              Min Rating
-            </div>
-            <Select
-              value={minRating}
-              onValueChange={(val) => updateFilter("minRating", val as string)}
-            >
-              <SelectTrigger className="w-full bg-transparent border-white/10 text-white/80 h-10 text-[11px] font-bold">
-                <SelectValue placeholder="Any Rating" />
-              </SelectTrigger>
-              <SelectContent className="bg-popover border-white/10">
-                <SelectItem value="Any Rating">Any Rating</SelectItem>
-                {["5", "6", "7", "8", "9"].map((r) => (
-                  <SelectItem key={r} value={r}>
-                    {r}+
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        )}
+              {/* Runtime presets are movie lengths only */}
+              {!isAnime && contentType !== "tv" && (
+                <div className={filterFieldClass}>
+                  <span className={filterLabelClass}>Runtime</span>
+                  <Select
+                    value={runtime}
+                    onValueChange={(val) => updateFilter("runtime", val as string)}
+                  >
+                    <SelectTrigger
+                      className={cn(
+                        filterTriggerClass,
+                        runtime !== "any" && filterTriggerActiveClass,
+                      )}
+                    >
+                      <SelectValue placeholder="Any Length">
+                        {runtimePresets.find((rp) => rp.id === runtime)?.label}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      {runtimePresets.map((rp) => (
+                        <SelectItem key={rp.id} value={rp.id}>
+                          {rp.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
 
-        {/* Sort By */}
-        <div className="space-y-2 relative">
-          <div className="absolute -top-2 left-3 px-1 bg-card z-10 text-[9px] font-bold uppercase tracking-widest text-white/30">
-            Sort By
-          </div>
-          <Select
-            value={sortBy}
-            onValueChange={(val) => updateFilter("sortBy", val as string)}
-          >
-            <SelectTrigger className="w-full bg-transparent border-white/10 text-white/80 h-10 text-[11px] font-bold">
-              <SelectValue placeholder="Most Popular" />
-            </SelectTrigger>
-            <SelectContent className="bg-popover border-white/10">
-              {sortOptions.map((opt) => (
-                <SelectItem key={opt.id} value={opt.id}>
-                  {opt.label}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+              {!isAnime && (
+                <div className={filterFieldClass}>
+                  <span className={filterLabelClass}>Minimum rating</span>
+                  <Select
+                    value={minRating}
+                    onValueChange={(val) => updateFilter("minRating", val as string)}
+                  >
+                    <SelectTrigger
+                      className={cn(
+                        filterTriggerClass,
+                        minRating !== "Any Rating" && filterTriggerActiveClass,
+                      )}
+                    >
+                      <SelectValue placeholder="Any Rating">
+                        {minRating === "Any Rating" ? "Any Rating" : `${minRating}+`}
+                      </SelectValue>
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="Any Rating">Any Rating</SelectItem>
+                      {["5", "6", "7", "8", "9"].map((r) => (
+                        <SelectItem key={r} value={r}>
+                          {r}+
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              )}
+
+              <div className={filterFieldClass}>
+                <span className={filterLabelClass}>Sort by</span>
+                <Select
+                  value={sortBy}
+                  onValueChange={(val) => updateFilter("sortBy", val as string)}
+                >
+                  <SelectTrigger className={filterTriggerClass}>
+                    <SelectValue placeholder="Most Popular">
+                      {sortOptions.find((o) => o.id === sortBy)?.label}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {sortOptions.map((opt) => (
+                      <SelectItem key={opt.id} value={opt.id}>
+                        {opt.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+          </FilterGroup>
+
+          {!isAnime && (
+            <FilterGroup title="Rating">
+              <div className="flex flex-wrap gap-2">
+                {ratingPresets.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => {
+                      updateFilter("ratingPreset", preset.id);
+                      updateFilter(
+                        "minRating",
+                        preset.min === 0 ? "Any Rating" : preset.min.toString(),
+                      );
+                    }}
+                    className={chipClass(ratingPreset === preset.id)}
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
+            </FilterGroup>
+          )}
         </div>
       </div>
 
-      {/* Rating Preset */}
-      {!isAnime && (
-        <div className="space-y-3">
-          <h4 className="text-[10px] font-bold uppercase tracking-widest text-white/30">
-            Rating Preset
-          </h4>
-          <div className="flex flex-wrap gap-2">
-            {ratingPresets.map((preset) => (
-              <button
-                key={preset.id}
-                onClick={() => {
-                  updateFilter("ratingPreset", preset.id);
-                  updateFilter(
-                    "minRating",
-                    preset.min === 0 ? "Any Rating" : preset.min.toString(),
-                  );
-                }}
-                className={cn(
-                  "px-4 py-1.5 rounded-full text-[10px] font-bold transition-all cursor-pointer",
-                  ratingPreset === preset.id
-                    ? "bg-blue-600 text-white"
-                    : "bg-muted text-white/40 hover:text-white",
-                )}
-              >
-                {preset.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Active Filters Summary */}
-      <div className="pt-4 border-t border-white/5 flex items-center justify-between">
-        <p className="text-[10px] font-medium text-white/20">
+      {/* Summary */}
+      <div className="pt-4 border-t border-border flex items-center justify-between gap-4">
+        <p className="text-sm font-medium text-muted-foreground">
           {!hasActiveFilters
-            ? "No filters active — showing trending"
-            : `${resultsCount > 0 ? totalResults.toLocaleString() : "0"} results matching your criteria`}
+            ? "No filters applied. Showing what's trending."
+            : `${resultsCount > 0 ? totalResults.toLocaleString() : "0"} results match your filters`}
         </p>
         <button
+          type="button"
           onClick={clearFilters}
-          className="text-[9px] font-bold uppercase tracking-widest text-blue-500 hover:text-blue-400 transition-colors flex items-center gap-1.5 cursor-pointer"
+          disabled={!hasActiveFilters}
+          className="h-9 px-3 rounded-lg flex items-center gap-1.5 text-sm font-semibold text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer disabled:cursor-default disabled:opacity-0"
         >
-          <FilterX className="w-3 h-3" />
-          Reset
+          <RotateCcw className="size-3.5" aria-hidden />
+          Reset all
         </button>
       </div>
     </div>

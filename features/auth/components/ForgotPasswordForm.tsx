@@ -7,13 +7,14 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Loader2, Mail, X } from "lucide-react";
+import { ArrowLeft, Loader2, Mail, MailCheck, X } from "lucide-react";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -66,118 +67,97 @@ export default function ForgotPasswordForm({
   };
 
   return (
-    <Card className="w-full max-w-md border-white/5 bg-black/40 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] rounded-2xl relative overflow-hidden group/forgot">
-      {/* Dynamic Glow Effect */}
-      <div className="absolute -top-[30%] -left-[30%] w-[60%] h-[60%] bg-amber-500/10 rounded-full blur-[50px] pointer-events-none group-hover/forgot:bg-amber-500/15 transition-all duration-700" />
-      <div className="absolute -bottom-[30%] -right-[30%] w-[60%] h-[60%] bg-orange-500/10 rounded-full blur-[50px] pointer-events-none group-hover/forgot:bg-orange-500/15 transition-all duration-700" />
-
-      {/* Close Button */}
-      {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-4 top-4 text-zinc-400 hover:text-white transition-colors cursor-pointer z-20 size-8 rounded-full flex items-center justify-center hover:bg-white/10 outline-none"
-        >
-          <X className="size-5" />
-        </button>
-      )}
-
-      <CardHeader className="space-y-2 relative z-10 pt-8 px-8">
-        <div className="flex justify-center mb-2">
-          <div className="size-22 flex items-center justify-center overflow-hidden relative">
+    <Card className="w-full max-w-md gap-0 py-0 rounded-3xl border-foreground/10 bg-popover shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
+      <CardHeader className="relative flex flex-col items-center gap-0 px-7 pt-10 pb-0 text-center">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 -top-28 h-64 bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--primary)_40%,transparent),transparent_70%)]"
+        />
+        <span className="relative mb-5 flex size-14 items-center justify-center rounded-2xl bg-background/60 shadow-lg ring-1 ring-foreground/10 backdrop-blur">
+          <span className="relative size-9">
             <Image
               src="/favicon/apple-touch-icon.png"
-              alt="Logo"
+              alt=""
               fill
-              sizes="48px"
-              className="object-contain p-2 brightness-110 drop-shadow-[0_0_10px_rgba(37,99,235,0.4)]"
+              sizes="36px"
+              className="object-contain"
             />
-          </div>
+          </span>
+        </span>
+        <div className="relative flex flex-col items-center gap-1.5">
+          <CardTitle className="text-2xl">Reset your password</CardTitle>
+          <CardDescription className="max-w-xs">
+            {isSuccess
+              ? "Check your inbox for the reset link."
+              : "We'll email you a link to set a new password."}
+          </CardDescription>
         </div>
-        <CardTitle className="text-2xl font-bold tracking-tight text-center text-white">
-          Forgot Password
-        </CardTitle>
-        <CardDescription className="text-center text-zinc-400 text-sm">
-          {isSuccess
-            ? "We've sent a reset link to your email"
-            : "Enter your email and we'll send you a reset link"}
-        </CardDescription>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-4 top-4 size-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-foreground/10 transition-colors cursor-pointer"
+          >
+            <X className="size-5" />
+          </button>
+        )}
       </CardHeader>
 
-      <CardContent className="relative z-10 px-8 pb-8 pt-4">
+      <CardContent className="px-7 pt-8 pb-7">
         {isSuccess ? (
-          <div className="space-y-5">
-            <div className="flex flex-col items-center gap-3 py-4">
-              <div className="size-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                <Mail className="size-6 text-emerald-400" />
-              </div>
-              <p className="text-zinc-400 text-sm text-center leading-relaxed">
-                Check your inbox for the password reset link. It will expire in
-                15 minutes.
-              </p>
-            </div>
-
-            {/* Back to Login */}
-            <div className="text-center pt-2">
-              <button
-                type="button"
-                onClick={onLoginClick}
-                className="text-blue-400 hover:text-blue-300 font-semibold text-xs hover:underline transition-colors cursor-pointer bg-transparent border-none p-0 outline-none inline-flex items-center gap-1.5"
-              >
-                <ArrowLeft className="size-3.5" />
-                Back to Login
-              </button>
-            </div>
+          <div className="flex items-start gap-3 rounded-2xl border border-primary/20 bg-primary/10 p-4">
+            <span className="size-9 shrink-0 rounded-xl bg-primary text-white flex items-center justify-center shadow-md shadow-primary/30">
+              <MailCheck className="size-4" />
+            </span>
+            <p className="text-sm text-foreground leading-relaxed">
+              We&apos;ve sent a password reset link to your email. It expires in
+              15 minutes.
+            </p>
           </div>
         ) : (
-          <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-            {/* Email Input */}
+          <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
             <Input
               {...register("email")}
               type="email"
-              label="Email Address"
+              label="Email address"
               id="forgot-email"
               name="email"
-              placeholder="Enter your email"
-              icon={<Mail className="size-4.5" />}
+              autoComplete="email"
+              placeholder="you@example.com"
+              icon={<Mail className="size-4" />}
               error={errors.email?.message}
             />
 
-            {/* Submit Button */}
             <Button
               type="submit"
               variant="premiumBlue"
-              size="lg"
-              className="w-full justify-center relative overflow-hidden group/btn mt-2"
+              className="mt-2 h-12 w-full gap-2 rounded-xl text-[15px] shadow-lg shadow-primary/25 hover:shadow-primary/40"
               disabled={isPending}
             >
               {isPending ? (
-                <span className="flex items-center gap-2">
+                <>
                   <Loader2 className="size-4 animate-spin" />
-                  Sending...
-                </span>
+                  Sending…
+                </>
               ) : (
-                <span className="flex items-center gap-1.5">
-                  Send Reset Link
-                  <ArrowRight className="size-4 group-hover/btn:translate-x-1 transition-transform" />
-                </span>
+                "Send reset link"
               )}
             </Button>
-
-            {/* Back to Login Link */}
-            <div className="text-center pt-2">
-              <button
-                type="button"
-                onClick={onLoginClick}
-                className="text-blue-400 hover:text-blue-300 font-semibold text-xs hover:underline transition-colors cursor-pointer bg-transparent border-none p-0 outline-none inline-flex items-center gap-1.5"
-              >
-                <ArrowLeft className="size-3.5" />
-                Back to Login
-              </button>
-            </div>
           </form>
         )}
       </CardContent>
+
+      <CardFooter className="justify-center border-t border-border bg-muted/40 px-7 py-4">
+        <button
+          type="button"
+          onClick={onLoginClick}
+          className="inline-flex items-center gap-1.5 text-sm font-semibold text-primary hover:underline cursor-pointer"
+        >
+          <ArrowLeft className="size-4" />
+          Back to log in
+        </button>
+      </CardFooter>
     </Card>
   );
 }

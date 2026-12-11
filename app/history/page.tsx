@@ -12,7 +12,7 @@ export default async function HistoryPage() {
   const initialHistory = await getHistory();
 
   return (
-    <main className="min-h-screen py-10 px-6 lg:px-20 bg-background">
+    <main className="min-h-screen pt-8 md:pt-10 pb-16 px-6 lg:px-20 bg-background">
       <HistoryGrid initialHistory={initialHistory || undefined} />
     </main>
   );

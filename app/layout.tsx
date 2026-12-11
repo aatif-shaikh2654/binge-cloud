@@ -1,7 +1,7 @@
 import BravePrompt from "@/shared/components/feedback/BravePrompt";
 import DisableInspect from "@/shared/components/feedback/DisableInspect";
 import Footer from "@/shared/components/layout/Footer";
-import Sidebar from "@/shared/components/layout/Sidebar";
+import TopNav from "@/shared/components/layout/TopNav";
 import GlobalCommandPalette from "@/features/search/components/GlobalCommandPalette";
 import MoodPickerModal from "@/features/search/components/MoodPickerModal";
 import { AuthProvider } from "@/shared/providers/AuthProvider";
@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import { Manrope } from "next/font/google";
 import NextTopLoader from "nextjs-toploader";
 import "./globals.css";
+import { themeInitScript } from "@/shared/lib/theme";
 
 const manrope = Manrope({
   subsets: ["latin"],
@@ -59,11 +60,15 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn("h-full", "antialiased", "dark", manrope.variable)}
+      className={cn("h-full", "antialiased", manrope.variable)}
+      suppressHydrationWarning
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
       <body
         className={cn(
-          "min-h-full bg-background text-white flex flex-row overflow-x-hidden",
+          "min-h-full bg-background text-foreground flex flex-col overflow-x-hidden",
           manrope.className,
         )}
       >
@@ -79,15 +84,15 @@ export default function RootLayout({
           showSpinner={false}
           easing="ease"
           speed={200}
-          shadow="0 0 10px #2563eb,0 0 5px #2563eb"
+          shadow={false}
         />
         <Toaster />
         <QueryProvider>
           <AuthProvider>
             <GlobalCommandPalette />
             <MoodPickerModal />
-            <Sidebar />
-            <div className="flex-1 flex flex-col min-w-0 lg:pl-20">
+            <TopNav />
+            <div className="flex-1 flex flex-col min-w-0">
               <main className="flex-1">{children}</main>
               <Footer />
             </div>

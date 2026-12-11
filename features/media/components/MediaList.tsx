@@ -12,7 +12,9 @@ import FilterBarContainer from "@/features/search/components/FilterBarContainer"
 import MediaFilterFields from "@/features/search/components/MediaFilterFields";
 import MovieCard from "@/features/media/components/MovieCard";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { Loader2 } from "lucide-react";
+import { PosterGridSkeleton } from "@/features/media/components/MediaListSkeleton";
+import EmptyState from "@/shared/components/feedback/EmptyState";
+import { Loader2, SearchX } from "lucide-react";
 import React, { useCallback, useRef } from "react";
 
 interface MediaListProps {
@@ -348,38 +350,54 @@ const MediaList: React.FC<MediaListProps> = ({
         </FilterBarContainer>
       )}
 
-      {/* Grid List */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-6 md:gap-y-10 gap-x-4 gap-y-6">
-        {items.map((item, index) => (
-          <div
-            key={`${item.id}-${index}`}
-            ref={index === items.length - 1 ? lastItemRef : null}
-            className="animate-in fade-in zoom-in-95 duration-500"
-            style={{
-              animationDelay: `${(index % 20) * 50}ms`,
-              animationFillMode: "backwards",
-            }}
-          >
-            <MovieCard movie={item} mediaType={mediaType === "all" ? item.media_type : mediaType} />
-          </div>
-        ))}
-      </div>
+      {isLoading && items.length === 0 ? (
+        <PosterGridSkeleton count={14} mobileGapX="gap-x-4" />
+      ) : items.length === 0 ? (
+        <EmptyState
+          size="inline"
+          icon={SearchX}
+          title="No titles match these filters"
+          description="Try a different genre, year or sort order."
+          action={
+            hasActiveFilters
+              ? { label: "Reset filters", onClick: resetTmdbFilters }
+              : undefined
+          }
+        />
+      ) : (
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-6 md:gap-y-10 gap-x-4 gap-y-6">
+          {items.map((item, index) => (
+            <div
+              key={`${item.id}-${index}`}
+              ref={index === items.length - 1 ? lastItemRef : null}
+              className="animate-in fade-in duration-300"
+            >
+              <MovieCard
+                movie={item}
+                mediaType={mediaType === "all" ? item.media_type : mediaType}
+              />
+            </div>
+          ))}
+        </div>
+      )}
 
-      {(isLoading || isFetchingNextPage) && (
-        <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <Loader2 className="w-8 h-8 text-blue-600 animate-spin" />
-          <p className="text-white/20 font-bold uppercase tracking-widest text-[9px]">
-            Loading more titles...
-          </p>
+      {isFetchingNextPage && (
+        <div
+          role="status"
+          className="flex items-center justify-center gap-3 py-10 text-sm font-semibold text-muted-foreground"
+        >
+          <Loader2 className="size-5 animate-spin text-primary" aria-hidden />
+          Loading more titles…
         </div>
       )}
 
       {!hasNextPage && items.length > 0 && !isLoading && (
-        <div className="flex flex-col items-center gap-4 py-20 opacity-20">
-          <div className="h-px w-20 bg-white" />
-          <p className="text-[9px] font-bold uppercase tracking-widest">
-            End of results
+        <div className="flex items-center gap-4 py-10">
+          <div className="h-px flex-1 bg-border" />
+          <p className="text-sm font-semibold text-muted-foreground">
+            You&apos;ve reached the end
           </p>
+          <div className="h-px flex-1 bg-border" />
         </div>
       )}
     </div>

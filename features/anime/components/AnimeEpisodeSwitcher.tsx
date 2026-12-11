@@ -1,17 +1,19 @@
 "use client";
 
+import EmptyState from "@/shared/components/feedback/EmptyState";
+
 import { getAnimeDetails } from "@/features/anime/services/anilist.service";
 import { isEpisodeWatched, useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { type AniListMediaDetail } from "@/features/anime/types/anilist";
-import { buttonVariants } from "@/shared/components/ui/button";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/shared/components/ui/sheet";
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/shared/components/ui/popover";
 import { cn } from "@/shared/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Check, List, Play } from "lucide-react";
@@ -31,13 +33,13 @@ interface AnimeEpisodeSwitcherProps {
 }
 
 const EpisodeSkeleton = () => (
-  <div className="flex items-center gap-3 p-3 rounded-xl border border-white/5 bg-zinc-900/50 animate-pulse">
-    <div className="w-10 h-10 rounded-lg bg-white/5 shrink-0" />
-    <div className="flex-1 min-w-0 space-y-2">
-      <div className="h-2 w-16 bg-white/10 rounded" />
-      <div className="h-4 w-3/4 bg-white/5 rounded" />
+  <li className="flex items-center gap-3 p-2">
+    <Skeleton className="size-11 shrink-0 rounded-lg" />
+    <div className="flex flex-1 flex-col gap-2">
+      <Skeleton className="h-3 w-16" />
+      <Skeleton className="h-4 w-3/4" />
     </div>
-  </div>
+  </li>
 );
 
 const AnimeEpisodeSwitcher: React.FC<AnimeEpisodeSwitcherProps> = ({
@@ -101,66 +103,55 @@ const AnimeEpisodeSwitcher: React.FC<AnimeEpisodeSwitcherProps> = ({
   }, [open, isLoading, activeChunk, currentEp]);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
-        className={cn(
-          buttonVariants({ variant: "outline" }),
-          "bg-black border-white/10 text-white hover:bg-zinc-900 h-11 px-4 rounded-lg gap-3 shadow-xl hover:border-blue-500/50 transition-all group/btn",
-        )}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        title="Episodes"
+        className="flex h-8 items-center gap-2 rounded-full px-3 text-foreground transition-colors hover:bg-white/10 cursor-pointer"
       >
-        <div className="relative">
-          <List className="w-4 h-4 text-blue-500 group-hover/btn:scale-110 transition-transform" />
-          <div className="absolute -top-1 -right-1 w-1.5 h-1.5 bg-blue-500 rounded-full" />
+        <List className="size-4 text-muted-foreground" />
+        <span className="text-sm font-bold tabular-nums">Ep {currentEp}</span>
+      </PopoverTrigger>
+
+      <PopoverContent className="dark h-[min(70vh,560px)] w-[min(420px,calc(100vw-24px))]">
+        <div className="flex shrink-0 flex-col gap-3 border-b border-white/10 p-4">
+          <div className="flex flex-col gap-1">
+            <PopoverTitle>Episodes</PopoverTitle>
+            <PopoverDescription>
+              {totalCount > 0
+                ? `${totalCount} episode${totalCount === 1 ? "" : "s"}`
+                : "Loading episodes…"}
+            </PopoverDescription>
+          </div>
+
+          {chunkCount > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+              {Array.from({ length: chunkCount }, (_, i) => {
+                const start = i * CHUNK_SIZE + 1;
+                const end = Math.min(start + CHUNK_SIZE - 1, totalCount);
+                const isActiveChunk = activeChunk === i;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => setActiveChunk(i)}
+                    aria-pressed={isActiveChunk}
+                    className={cn(
+                      "h-9 shrink-0 rounded-lg px-4 text-sm font-semibold tabular-nums transition-colors cursor-pointer",
+                      isActiveChunk
+                        ? "bg-foreground text-background"
+                        : "bg-muted text-muted-foreground hover:text-foreground",
+                    )}
+                  >
+                    {start}–{end}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
-        <span className="font-black uppercase tracking-widest text-[11px]">
-          EP {currentEp}
-        </span>
-      </SheetTrigger>
-
-      <SheetContent
-        side="right"
-        className="bg-zinc-950 border-l border-white/10 text-white w-full! md:w-[480px]! p-0 flex flex-col"
-      >
-        <SheetHeader className="p-6 pb-4 border-b border-white/5 bg-linear-to-b from-white/1 to-transparent shrink-0">
-          <div className="flex items-center justify-between">
-            <SheetTitle className="text-white text-xl font-black tracking-tighter flex items-center gap-2.5">
-              <div className="p-1.5 bg-blue-600/10 rounded-lg border border-blue-500/20">
-                <List className="w-4 h-4 text-blue-500" />
-              </div>
-              Episodes
-              {totalCount > 0 && (
-                <span className="text-white/20 font-black text-lg ml-1">
-                  {totalCount}
-                </span>
-              )}
-            </SheetTitle>
-          </div>
-
-          <div className="flex gap-2 overflow-x-auto pb-1 pt-3.5 no-scrollbar">
-            {Array.from({ length: chunkCount }, (_, i) => {
-              const start = i * CHUNK_SIZE + 1;
-              const end = Math.min(start + CHUNK_SIZE - 1, totalCount);
-              const isActiveChunk = activeChunk === i;
-              return (
-                <button
-                  key={i}
-                  onClick={() => setActiveChunk(i)}
-                  className={cn(
-                    "shrink-0 px-3.5 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-[0.15em] transition-all border active:scale-95",
-                    isActiveChunk
-                      ? "bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20"
-                      : "bg-zinc-900 border-white/5 text-white/40 hover:text-white hover:bg-zinc-800",
-                  )}
-                >
-                  {start}–{end}
-                </button>
-              );
-            })}
-          </div>
-        </SheetHeader>
 
         <ScrollArea className="flex-1 min-h-0">
-          <div className="p-4 flex flex-col gap-2">
+          <ul className="flex flex-col gap-1 p-3">
             {isLoading && !details ? (
               Array.from({ length: 12 }).map((_, i) => (
                 <EpisodeSkeleton key={i} />
@@ -174,74 +165,81 @@ const AnimeEpisodeSwitcher: React.FC<AnimeEpisodeSwitcherProps> = ({
                     null
                   : null;
                 const isActive = currentEp === epNum;
+                const watched = !isActive && isEpisodeWatched(historyItem, epNum);
 
                 return (
-                  <button
-                    key={epNum}
-                    onClick={() => {
-                      onEpisodeChange(epNum);
-                      setOpen(false);
-                    }}
-                    ref={isActive ? activeRef : null}
-                    className={cn(
-                      "flex items-center gap-3.5 p-3.5 rounded-lg border transition-all duration-300 text-left active:scale-[0.98] group",
-                      isActive
-                        ? "bg-blue-600/80 border-blue-400 text-white shadow-lg shadow-blue-600/20 backdrop-blur-sm"
-                        : "bg-black border-white/5 text-white/60 hover:bg-zinc-900 hover:border-white/10 hover:text-white",
-                    )}
-                  >
-                    <div
+                  <li key={epNum}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        onEpisodeChange(epNum);
+                        setOpen(false);
+                      }}
+                      ref={isActive ? activeRef : null}
+                      aria-current={isActive ? "true" : undefined}
                       className={cn(
-                        "w-10 h-10 rounded-lg flex items-center justify-center shrink-0 text-[10px] font-black border transition-all duration-300",
-                        isActive
-                          ? "bg-white/10 border-white/20 text-white"
-                          : "bg-zinc-800 border-white/5 text-white/40 group-hover:border-white/20 group-hover:bg-zinc-700",
+                        "relative flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors cursor-pointer",
+                        isActive ? "bg-muted" : "hover:bg-muted",
                       )}
                     >
-                      {isActive ? (
-                        <Play className="w-3.5 h-3.5 fill-white" />
-                      ) : (
-                        epNum
+                      {isActive && (
+                        <span
+                          aria-hidden
+                          className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-primary"
+                        />
                       )}
-                    </div>
-
-                    <div className="flex-1 min-w-0">
-                      <p
+                      <span
                         className={cn(
-                          "text-[11px] font-black uppercase tracking-widest flex items-center gap-1.5",
+                          "flex size-11 shrink-0 items-center justify-center rounded-lg text-sm font-bold tabular-nums",
                           isActive
-                            ? "text-blue-400"
-                            : isEpisodeWatched(historyItem, epNum)
-                              ? "text-emerald-400"
-                              : "text-white/30",
+                            ? "bg-primary text-white"
+                            : "bg-muted text-foreground",
                         )}
                       >
-                        Episode {epNum}
-                        {!isActive && isEpisodeWatched(historyItem, epNum) && (
-                          <Check className="w-3 h-3 text-emerald-400 stroke-[3]" />
+                        {isActive ? (
+                          <Play className="size-4 fill-current" />
+                        ) : (
+                          epNum
                         )}
-                      </p>
-                      {cleanTitle && (
-                        <p className="text-sm font-bold line-clamp-1 mt-0.5">
-                          {cleanTitle}
-                        </p>
-                      )}
-                    </div>
-                  </button>
+                      </span>
+
+                      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                        <span
+                          className={cn(
+                            "flex items-center gap-1.5 text-xs font-semibold",
+                            isActive ? "text-foreground" : "text-muted-foreground",
+                          )}
+                        >
+                          {isActive ? "Now playing · " : ""}Episode {epNum}
+                          {watched && (
+                            <span className="inline-flex items-center gap-0.5 text-good">
+                              <Check className="size-3.5" />
+                              Watched
+                            </span>
+                          )}
+                        </span>
+                        <span className="line-clamp-1 text-sm font-semibold text-foreground">
+                          {cleanTitle ?? `Episode ${epNum}`}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
                 );
               })
             ) : (
-              <div className="flex flex-col items-center justify-center py-20 text-white/20">
-                <List className="w-12 h-12 mb-4 opacity-10" />
-                <p className="text-sm font-black uppercase tracking-widest">
-                  No Episodes Found
-                </p>
-              </div>
+              <li>
+                <EmptyState
+                  size="inline"
+                  icon={List}
+                  title="No episodes found"
+                  description="Episodes for this title aren't available yet."
+                />
+              </li>
             )}
-          </div>
+          </ul>
         </ScrollArea>
-      </SheetContent>
-    </Sheet>
+      </PopoverContent>
+    </Popover>
   );
 };
 

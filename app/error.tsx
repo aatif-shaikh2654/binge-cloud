@@ -43,41 +43,43 @@ export default function Error({
   }
 
   return (
-    <div className="h-[80vh] md:h-screen w-full flex flex-col items-center justify-center bg-background relative overflow-hidden px-6">
-      {/* Background gradients for cinematic feel */}
-      <div className="absolute inset-0 bg-linear-to-b from-red-950/20 via-background to-background pointer-events-none" />
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-red-600/5 rounded-full blur-[120px] pointer-events-none" />
+    <div className="flex min-h-[80vh] w-full flex-1 items-center justify-center bg-background px-6 py-16">
+      <div className="flex max-w-lg flex-col items-center gap-6 text-center">
+        <span className="flex size-16 items-center justify-center rounded-2xl bg-destructive/10 text-destructive">
+          <AlertCircle className="size-7" aria-hidden />
+        </span>
 
-      <div className="relative z-10 flex flex-col items-center max-w-lg text-center space-y-8 animate-in fade-in slide-in-from-bottom-10 duration-1000">
-        <div className="w-24 h-24 rounded-full bg-red-500/10 flex items-center justify-center border border-red-500/20 shadow-[0_0_40px_-10px_rgba(239,68,68,0.3)]">
-          <AlertCircle className="w-12 h-12 text-red-500" />
-        </div>
-
-        <div className="space-y-3">
-          <h1 className="text-3xl md:text-5xl font-black tracking-tight text-white">
-            Server is down
+        <div className="flex flex-col gap-2">
+          <h1 className="text-3xl font-black tracking-tight text-foreground md:text-4xl">
+            Something went wrong
           </h1>
-          <p className="text-md text-white/60 font-medium leading-relaxed">
-            We are facing some technical difficulties with our server.
+          <p className="text-base leading-relaxed text-muted-foreground">
+            We couldn&apos;t load this page. It&apos;s usually temporary, so
+            try again in a moment.
           </p>
         </div>
 
-        <div className="flex flex-row text-[15px] items-center gap-4 w-full sm:w-auto pt-4">
+        {errorMessage && (
+          <p className="w-full rounded-lg border border-border bg-card px-4 py-3 text-left text-sm text-muted-foreground break-words">
+            {errorMessage}
+          </p>
+        )}
+
+        <div className="flex flex-col items-center gap-3 sm:flex-row">
           <Button
             onClick={() => reset()}
             variant="premium"
-            size="lg"
-            className="w-fit h-12  px-8 group"
+            className="h-11 gap-2 px-6 text-sm"
           >
-            <RefreshCcw className="w-5 h-5 mr-2 group-hover:rotate-180 transition-transform duration-500" />
-            Try Again
+            <RefreshCcw className="size-4" />
+            Try again
           </Button>
-
-          <Link href="/" className="w-fit">
-            <Button variant="glass" size="lg" className="w-full h-12 px-8">
-              <Home className="w-5 h-5 mr-2" />
-              Go Home
-            </Button>
+          <Link
+            href="/"
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-muted px-6 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/10"
+          >
+            <Home className="size-4" />
+            Go home
           </Link>
         </div>
       </div>

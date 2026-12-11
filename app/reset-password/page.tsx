@@ -14,7 +14,6 @@ import { Input } from "@/shared/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
 import {
-  ArrowRight,
   CheckCircle,
   Eye,
   EyeOff,
@@ -88,24 +87,27 @@ function ResetPasswordContent() {
 
   if (!token) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#070709] p-4">
-        <Card className="w-full max-w-md border-white/5 bg-black/40 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] rounded-2xl relative overflow-hidden">
-          <CardContent className="flex flex-col items-center gap-4 py-12 px-8">
-            <div className="size-14 rounded-full bg-red-500/10 border border-red-500/20 flex items-center justify-center">
-              <Lock className="size-6 text-red-400" />
+      <div className="flex-1 min-h-[70vh] flex items-center justify-center bg-background px-4 py-12">
+        <Card className="w-full max-w-md gap-0 py-0">
+          <CardContent className="flex flex-col items-center gap-4 px-6 py-10 text-center">
+            <span className="size-12 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center">
+              <Lock className="size-5" />
+            </span>
+            <div className="flex flex-col gap-1.5">
+              <h1 className="text-xl font-black tracking-tight text-foreground">
+                This link doesn&apos;t work
+              </h1>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                The password reset link is invalid or has expired. Request a
+                new one from the log in screen.
+              </p>
             </div>
-            <h2 className="text-xl font-bold text-white">Invalid Reset Link</h2>
-            <p className="text-zinc-400 text-sm text-center">
-              This password reset link is invalid or has expired. Please request
-              a new one.
-            </p>
             <Button
               variant="premiumBlue"
-              size="lg"
               onClick={() => router.push("/")}
-              className="mt-2"
+              className="mt-2 h-11 px-6 text-sm"
             >
-              Go Home
+              Go home
             </Button>
           </CardContent>
         </Card>
@@ -114,60 +116,58 @@ function ResetPasswordContent() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#070709] p-4">
-      <Card className="w-full max-w-md border-white/5 bg-black/40 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] rounded-2xl relative overflow-hidden group/reset">
-        {/* Dynamic Glow Effect */}
-        <div className="absolute -top-[30%] -left-[30%] w-[60%] h-[60%] bg-emerald-500/10 rounded-full blur-[50px] pointer-events-none group-hover/reset:bg-emerald-500/15 transition-all duration-700" />
-        <div className="absolute -bottom-[30%] -right-[30%] w-[60%] h-[60%] bg-teal-500/10 rounded-full blur-[50px] pointer-events-none group-hover/reset:bg-teal-500/15 transition-all duration-700" />
-
-        <CardHeader className="space-y-2 relative z-10 pt-8 px-8">
-          <div className="flex justify-center mb-2">
-            <div className="size-22 flex items-center justify-center overflow-hidden relative">
-              <Image
-                src="/favicon/apple-touch-icon.png"
-                alt="Logo"
-                fill
-                sizes="48px"
-                className="object-contain p-2 brightness-110 drop-shadow-[0_0_10px_rgba(37,99,235,0.4)]"
-              />
-            </div>
+    <div className="flex-1 min-h-[70vh] flex items-center justify-center bg-background px-4 py-12">
+      <Card className="w-full max-w-md gap-0 py-0">
+        <CardHeader className="flex items-center gap-3 px-6 pt-6 pb-0">
+          <span className="relative size-10 shrink-0">
+            <Image
+              src="/favicon/apple-touch-icon.png"
+              alt=""
+              fill
+              sizes="40px"
+              className="object-contain"
+            />
+          </span>
+          <div className="flex flex-col gap-0.5 min-w-0">
+            <CardTitle>
+              {isSuccess ? "Password updated" : "Set a new password"}
+            </CardTitle>
+            <CardDescription>
+              {isSuccess
+                ? "Taking you back home…"
+                : "Choose a password with at least 6 characters."}
+            </CardDescription>
           </div>
-          <CardTitle className="text-2xl font-bold tracking-tight text-center text-white">
-            {isSuccess ? "Password Reset!" : "Reset Your Password"}
-          </CardTitle>
-          <CardDescription className="text-center text-zinc-400 text-sm">
-            {isSuccess
-              ? "Your password has been updated. Redirecting..."
-              : "Enter your new password below"}
-          </CardDescription>
         </CardHeader>
 
-        <CardContent className="relative z-10 px-8 pb-8 pt-4">
+        <CardContent className="px-6 py-6">
           {isSuccess ? (
-            <div className="flex flex-col items-center gap-3 py-4">
-              <div className="size-14 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center">
-                <CheckCircle className="size-6 text-emerald-400" />
-              </div>
-              <p className="text-zinc-400 text-sm text-center">
-                You will be redirected to the home page shortly.
+            <div className="flex items-start gap-3 rounded-lg bg-muted p-4">
+              <span className="size-9 shrink-0 rounded-lg bg-good text-white flex items-center justify-center">
+                <CheckCircle className="size-4" />
+              </span>
+              <p className="text-sm text-foreground leading-relaxed">
+                Your password has been reset. You&apos;ll be redirected to the
+                home page in a moment.
               </p>
             </div>
           ) : (
-            <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-              {/* New Password */}
+            <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
               <Input
                 {...register("password")}
                 type={showPassword ? "text" : "password"}
-                label="New Password"
+                label="New password"
                 id="new-password"
-                placeholder="••••••••"
-                icon={<Lock className="size-4.5" />}
+                autoComplete="new-password"
+                placeholder="At least 6 characters"
+                icon={<Lock className="size-4" />}
                 error={errors.password?.message}
                 rightElement={
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-zinc-500 hover:text-white transition-colors cursor-pointer outline-none focus:outline-none flex items-center justify-center p-1 rounded-full hover:bg-white/5"
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="size-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                   >
                     {showPassword ? (
                       <EyeOff className="size-4" />
@@ -178,22 +178,21 @@ function ResetPasswordContent() {
                 }
               />
 
-              {/* Confirm Password */}
               <Input
                 {...register("confirmPassword")}
                 type={showConfirmPassword ? "text" : "password"}
-                label="Confirm Password"
+                label="Confirm new password"
                 id="confirm-password"
-                placeholder="••••••••"
-                icon={<Lock className="size-4.5" />}
+                autoComplete="new-password"
+                placeholder="Repeat your password"
+                icon={<Lock className="size-4" />}
                 error={errors.confirmPassword?.message}
                 rightElement={
                   <button
                     type="button"
-                    onClick={() =>
-                      setShowConfirmPassword(!showConfirmPassword)
-                    }
-                    className="text-zinc-500 hover:text-white transition-colors cursor-pointer outline-none focus:outline-none flex items-center justify-center p-1 rounded-full hover:bg-white/5"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                    className="size-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
                   >
                     {showConfirmPassword ? (
                       <EyeOff className="size-4" />
@@ -204,24 +203,19 @@ function ResetPasswordContent() {
                 }
               />
 
-              {/* Submit Button */}
               <Button
                 type="submit"
                 variant="premiumBlue"
-                size="lg"
-                className="w-full justify-center relative overflow-hidden group/btn mt-2"
+                className="mt-1 h-11 w-full gap-2 text-sm"
                 disabled={isPending}
               >
                 {isPending ? (
-                  <span className="flex items-center gap-2">
+                  <>
                     <Loader2 className="size-4 animate-spin" />
-                    Resetting...
-                  </span>
+                    Saving…
+                  </>
                 ) : (
-                  <span className="flex items-center gap-1.5">
-                    Reset Password
-                    <ArrowRight className="size-4 group-hover/btn:translate-x-1 transition-transform" />
-                  </span>
+                  "Reset password"
                 )}
               </Button>
             </form>
@@ -236,8 +230,8 @@ export default function ResetPasswordPage() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen flex items-center justify-center bg-[#070709]">
-          <Loader2 className="size-8 animate-spin text-blue-500" />
+        <div className="flex-1 min-h-[70vh] flex items-center justify-center bg-background">
+          <Loader2 className="size-8 animate-spin text-primary" />
         </div>
       }
     >

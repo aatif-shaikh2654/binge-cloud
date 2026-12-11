@@ -15,7 +15,7 @@ const Header = () => {
           alt="BingeCloud"
           width={180}
           height={50}
-          className="h-10 w-auto brightness-110 drop-shadow-[0_0_15px_rgba(0,174,239,0.3)]"
+          className="h-10 w-auto brightness-110"
           priority
         />
       </Link>

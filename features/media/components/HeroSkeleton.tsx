@@ -8,80 +8,80 @@ interface HeroSkeletonProps {
   variant?: "media" | "anime";
 }
 
-/** Matches Herosection (home) and AnimeHero (anime landing) at their first slide. */
+/** Matches the Marquee layout of Herosection (home) and AnimeHero (anime landing). */
 const HeroSkeleton: React.FC<HeroSkeletonProps> = ({ variant = "media" }) => {
   const isAnime = variant === "anime";
 
   return (
-    <section className="relative w-full h-[85vh] lg:h-screen overflow-hidden bg-background">
-      {/* Backdrop + the same gradients the real slide draws over its image */}
-      <div className="absolute inset-0 bg-white/[0.03] animate-pulse" />
-      <div className="absolute inset-0 bg-linear-to-r from-background via-background/70 to-transparent" />
-      <div className="absolute inset-0 bg-linear-to-t from-background via-transparent to-transparent" />
-
-      <div className="absolute inset-0 flex flex-col justify-center px-6 lg:px-20 max-w-4xl z-10">
-        {isAnime ? (
-          <>
-            {/* "# 1 Spotlight" */}
-            <div className="flex items-center mb-2 h-4 lg:h-5">
-              <Skeleton className="h-3 lg:h-3.5 w-28 lg:w-32 rounded" />
-            </div>
-            {/* Title */}
-            <div className="mb-4 h-[39px] lg:h-[62px] flex items-center">
-              <Skeleton className="h-7 lg:h-11 w-3/4 max-w-lg rounded-lg" />
-            </div>
-          </>
-        ) : (
-          /* Logo / title block */
-          <div className="mb-6 min-h-[80px] lg:min-h-[120px] flex items-end">
-            <Skeleton className="w-[220px] lg:w-[320px] aspect-3/1 rounded-lg" />
-          </div>
-        )}
-
-        {/* Meta row: rating, year, badges */}
-        <div className="flex flex-wrap items-center gap-3 lg:gap-5 mb-2 h-6">
-          <Skeleton className="h-4 w-12 rounded" />
-          <Skeleton className="h-3.5 w-12 rounded" />
-          <div className="flex items-center gap-2">
-            {isAnime && <Skeleton className="h-[18px] w-9 rounded" />}
-            <Skeleton className="h-[18px] w-14 rounded" />
-            <Skeleton className="h-[18px] w-16 rounded" />
-          </div>
-        </div>
-
-        {/* Overview (line-clamp-3) */}
-        <div className="mb-6 max-w-xl space-y-[7px] lg:space-y-[9px] py-1">
-          <Skeleton className="h-3 lg:h-3.5 w-full rounded" />
-          <Skeleton className="h-3 lg:h-3.5 w-full rounded" />
-          <Skeleton className="h-3 lg:h-3.5 w-2/3 rounded" />
-        </div>
-
-        {/* Buttons */}
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-12 w-[140px] lg:w-[150px] rounded-full" />
-          {!isAnime && <Skeleton className="size-11 lg:size-12 rounded-full" />}
-          <Skeleton className="size-11 lg:size-12 rounded-full" />
+    <section className="relative -mt-16 w-full h-[calc(82vh+4rem)] min-h-[664px] lg:min-h-[584px] lg:h-screen lg:max-h-[924px] overflow-hidden bg-background">
+      {/* Mobile: full-bleed poster with details at the bottom */}
+      <div className="absolute inset-0 bg-muted/60 animate-pulse lg:hidden" />
+      <div className="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-background from-15% via-background/70 to-transparent lg:hidden" />
+      <div className="relative z-10 h-full flex flex-col justify-end gap-3 px-5 pb-14 lg:hidden">
+        <Skeleton className="h-4 w-32 rounded" />
+        <Skeleton className="h-9 w-4/5 rounded-lg" />
+        <Skeleton className="h-3.5 w-3/5 rounded" />
+        <div className="flex items-center gap-3 pt-2">
+          <Skeleton className="h-11 w-32 rounded-full" />
+          <Skeleton className="size-11 rounded-full" />
+          {!isAnime && <Skeleton className="size-11 rounded-full" />}
         </div>
       </div>
 
-      {/* Pagination dots */}
-      <div className="absolute bottom-24 lg:bottom-10 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2">
+      {/* Artwork area (desktop) */}
+      <div className="absolute inset-y-0 right-0 hidden lg:block lg:w-[72%] bg-muted/60 animate-pulse lg:[mask-image:linear-gradient(to_right,transparent_0%,rgb(0_0_0/0.15)_12%,rgb(0_0_0/0.45)_25%,rgb(0_0_0/0.8)_38%,black_50%)]" />
+
+      {/* Info panel */}
+      <div className="relative z-10 h-full hidden lg:flex flex-col justify-center gap-4 px-20 max-w-2xl">
+        <div className="flex items-center gap-2.5 h-5">
+          <Skeleton className="h-5 w-14 rounded" />
+          <Skeleton className="h-3.5 w-24 rounded" />
+        </div>
+        {isAnime ? (
+          <div className="flex items-center h-[38px] lg:h-[63px]">
+            <Skeleton className="h-8 lg:h-12 w-4/5 rounded-lg" />
+          </div>
+        ) : (
+          <div className="min-h-[64px] lg:min-h-[110px] flex items-end">
+            <Skeleton className="w-[220px] lg:w-[340px] aspect-3/1 rounded-lg" />
+          </div>
+        )}
+        <div className="flex items-center gap-4 h-6">
+          <Skeleton className="h-4 w-12 rounded" />
+          <Skeleton className="h-4 w-10 rounded" />
+          <Skeleton className="h-5 w-14 rounded" />
+          <Skeleton className="h-5 w-16 rounded" />
+        </div>
+        <div className="max-w-xl flex flex-col gap-2 py-1">
+          <Skeleton className="h-3.5 lg:h-4 w-full rounded" />
+          <Skeleton className="h-3.5 lg:h-4 w-full rounded" />
+          <Skeleton className="h-3.5 lg:h-4 w-2/3 rounded" />
+        </div>
+        <div className="flex items-center gap-3 pt-1">
+          <Skeleton className="h-12 w-32 rounded-full" />
+          <Skeleton className="h-12 w-36 rounded-full" />
+          {!isAnime && <Skeleton className="size-12 rounded-full" />}
+        </div>
+      </div>
+
+      {/* Progress dots */}
+      <div className="absolute bottom-6 left-5 lg:bottom-8 lg:left-20 z-50 flex items-center gap-2">
         {Array.from({ length: SLIDE_COUNT }).map((_, i) => (
-          <div
+          <span
             key={i}
-            className={cn("h-2 rounded-full bg-white/20", i === 0 ? "w-8" : "w-2")}
+            className={cn("h-1.5 rounded-full bg-foreground/20", i === 0 ? "w-10" : "w-4")}
           />
         ))}
       </div>
 
       {/* Thumbnails */}
-      <div className="absolute bottom-10 right-10 z-50 hidden lg:flex items-center gap-3">
+      <div className="absolute bottom-8 right-20 z-50 hidden lg:flex items-center gap-3">
         {Array.from({ length: SLIDE_COUNT }).map((_, i) => (
           <Skeleton
             key={i}
             className={cn(
-              "w-20 aspect-video rounded-md border",
-              i === 0 ? "border-white/40 scale-110" : "border-white/10 opacity-50",
+              "w-24 aspect-video rounded-md border-2",
+              i === 0 ? "border-primary/60" : "border-transparent opacity-60",
             )}
           />
         ))}

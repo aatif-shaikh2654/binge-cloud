@@ -22,6 +22,14 @@ import {
 } from "@/shared/components/ui/select";
 import { cn } from "@/shared/lib/utils";
 import { ChevronDown, X } from "lucide-react";
+import {
+  filterChipClass,
+  filterChipRemoveClass,
+  filterFieldClass,
+  filterLabelClass,
+  filterTriggerActiveClass,
+  filterTriggerClass,
+} from "./FilterBarContainer";
 import React from "react";
 
 interface MediaFilterFieldsProps {
@@ -100,31 +108,28 @@ export const MediaFilterFields: React.FC<MediaFilterFieldsProps> = ({
 
   return (
     <>
-      {/* Genre select (Multi-Select Dropdown) */}
-      <div className="flex flex-col gap-1.5 w-full">
-        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 font-sans">
-          Genres
-        </label>
+      {/* Genres (multi-select) */}
+      <div className={filterFieldClass}>
+        <span className={filterLabelClass}>Genres</span>
         <DropdownMenu>
           <DropdownMenuTrigger
             className={cn(
-              "flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-black/60 py-2 pr-2.5 pl-3 text-sm whitespace-nowrap shadow-lg transition-all duration-300 ease-out outline-hidden cursor-pointer hover:border-blue-500/40 hover:bg-zinc-900/40 hover:shadow-[0_0_15px_rgba(59,130,246,0.12)] text-left focus-visible:border-blue-500/80 focus-visible:ring-4 focus-visible:ring-blue-500/15",
-              selectedGenres.length > 0
-                ? "border-blue-500/50 bg-blue-950/20 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]"
-                : "border-white/10 text-white",
+              "flex items-center justify-between gap-2 px-3 text-left whitespace-nowrap outline-hidden cursor-pointer",
+              filterTriggerClass,
+              selectedGenres.length > 0 && filterTriggerActiveClass,
             )}
           >
             <span className="truncate">{getGenresLabel(selectedGenres)}</span>
-            <ChevronDown className="size-4 shrink-0 text-white/40" />
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="max-h-[300px] w-(--radix-dropdown-menu-trigger-width) min-w-[200px] overflow-y-auto bg-zinc-950 border border-white/10 text-white rounded-lg p-1.5 shadow-2xl">
+          <DropdownMenuContent className="max-h-[320px] w-(--anchor-width) min-w-[200px] overflow-y-auto bg-popover border border-border text-popover-foreground rounded-lg p-1.5 shadow-xl">
             {genres.map((g) => (
               <DropdownMenuCheckboxItem
                 key={g.id}
                 checked={selectedGenres.includes(g.id.toString())}
                 onCheckedChange={() => handleToggleGenre(g.id.toString())}
                 closeOnClick={false}
-                className="cursor-pointer py-2 pr-8 pl-3 text-sm rounded-lg hover:bg-white/5 hover:text-white focus:bg-white/5 focus:text-white"
+                className="cursor-pointer py-2 pr-8 pl-3 text-sm font-medium rounded-md hover:bg-muted focus:bg-muted focus:text-foreground"
               >
                 {g.name}
               </DropdownMenuCheckboxItem>
@@ -132,22 +137,20 @@ export const MediaFilterFields: React.FC<MediaFilterFieldsProps> = ({
           </DropdownMenuContent>
         </DropdownMenu>
         {selectedGenres.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-2 animate-in fade-in slide-in-from-top-1 duration-200">
+          <div className="flex flex-wrap gap-1.5 pt-1">
             {selectedGenres.map((genreId) => {
               const name = TMDB_GENRES[Number(genreId)] || genreId;
               return (
-                <span
-                  key={genreId}
-                  className="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-md text-[11px] font-medium bg-blue-500/10 border border-blue-500/20 text-blue-400"
-                >
+                <span key={genreId} className={filterChipClass}>
                   {name}
                   <button
                     type="button"
+                    aria-label={`Remove ${name}`}
                     onClick={(e) => {
                       e.stopPropagation();
                       handleToggleGenre(genreId);
                     }}
-                    className="p-0.5 rounded-sm hover:bg-blue-500/20 text-blue-400/70 hover:text-blue-300 transition-colors cursor-pointer"
+                    className={filterChipRemoveClass}
                   >
                     <X className="size-3" />
                   </button>
@@ -158,20 +161,17 @@ export const MediaFilterFields: React.FC<MediaFilterFieldsProps> = ({
         )}
       </div>
 
-      {/* Release Year select */}
-      <div className="flex flex-col gap-1.5 w-full">
-        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 font-sans">
-          Release Year
-        </label>
+      {/* Release year */}
+      <div className={filterFieldClass}>
+        <span className={filterLabelClass}>Release Year</span>
         <Select
           value={selectedYear}
           onValueChange={(val) => setSelectedYear(val || "all")}
         >
           <SelectTrigger
             className={cn(
-              "w-full transition-all duration-300",
-              selectedYear !== "all" &&
-                "border-blue-500/50 bg-blue-950/20 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]",
+              filterTriggerClass,
+              selectedYear !== "all" && filterTriggerActiveClass,
             )}
           >
             <SelectValue placeholder="All Years">
@@ -189,20 +189,17 @@ export const MediaFilterFields: React.FC<MediaFilterFieldsProps> = ({
         </Select>
       </div>
 
-      {/* Streaming Platform select */}
-      <div className="flex flex-col gap-1.5 w-full">
-        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 font-sans">
-          Platform
-        </label>
+      {/* Streaming platform */}
+      <div className={filterFieldClass}>
+        <span className={filterLabelClass}>Platform</span>
         <Select
           value={selectedPlatform}
           onValueChange={(val) => setSelectedPlatform(val || "all")}
         >
           <SelectTrigger
             className={cn(
-              "w-full transition-all duration-300",
-              selectedPlatform !== "all" &&
-                "border-blue-500/50 bg-blue-950/20 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]",
+              filterTriggerClass,
+              selectedPlatform !== "all" && filterTriggerActiveClass,
             )}
           >
             <SelectValue placeholder="All Platforms">
@@ -220,20 +217,17 @@ export const MediaFilterFields: React.FC<MediaFilterFieldsProps> = ({
         </Select>
       </div>
 
-      {/* Sort By select */}
-      <div className="flex flex-col gap-1.5 w-full">
-        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 font-sans">
-          Sort By
-        </label>
+      {/* Sort */}
+      <div className={filterFieldClass}>
+        <span className={filterLabelClass}>Sort By</span>
         <Select
           value={selectedSort}
           onValueChange={(val) => setSelectedSort(val || "popularity.desc")}
         >
           <SelectTrigger
             className={cn(
-              "w-full transition-all duration-300",
-              selectedSort !== defaultSort &&
-                "border-blue-500/50 bg-blue-950/20 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]",
+              filterTriggerClass,
+              selectedSort !== defaultSort && filterTriggerActiveClass,
             )}
           >
             <SelectValue placeholder="Sort By">
@@ -248,11 +242,9 @@ export const MediaFilterFields: React.FC<MediaFilterFieldsProps> = ({
             )}
             <SelectItem
               value={
-                mediaType === "movie"
-                  ? "primary_release_date.desc"
-                  : mediaType === "tv"
-                    ? "first_air_date.desc"
-                    : "primary_release_date.desc"
+                mediaType === "tv"
+                  ? "first_air_date.desc"
+                  : "primary_release_date.desc"
               }
             >
               Release Date

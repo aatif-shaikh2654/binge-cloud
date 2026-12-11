@@ -8,17 +8,18 @@ import { type TMDBMovie } from "@/features/media/types/tmdb";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { cn } from "@/shared/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import EmptyState from "@/shared/components/feedback/EmptyState";
 import {
+  ArrowRight,
   Bookmark,
   Clock,
-  Film,
   Loader2,
   Play,
   Search,
+  SearchX,
   Sparkles,
   Star,
   TrendingUp,
-  Tv,
   Wand2,
   X,
 } from "lucide-react";
@@ -185,9 +186,9 @@ const GlobalCommandPalette: React.FC = () => {
           id: item.id,
           mediaType: type,
           title: item.title || item.name || "Unknown",
-          subtitle: [type === "tv" ? "TV Series" : "Movie", year]
+          subtitle: [type === "tv" ? "Series" : "Movie", year]
             .filter(Boolean)
-            .join(" • "),
+            .join(" · "),
           rating: item.vote_average ? item.vote_average.toFixed(1) : null,
           posterUrl: item.poster_path
             ? `${TMDB_IMAGE_BASE_URL}/w185${item.poster_path}`
@@ -208,7 +209,7 @@ const GlobalCommandPalette: React.FC = () => {
         title,
         subtitle: ["Anime", anime.seasonYear, epText]
           .filter(Boolean)
-          .join(" • "),
+          .join(" · "),
         rating:
           anime.averageScore != null
             ? (anime.averageScore / 10).toFixed(1)
@@ -241,6 +242,15 @@ const GlobalCommandPalette: React.FC = () => {
   const fullSearchUrl = query.trim()
     ? `/search?q=${encodeURIComponent(query.trim())}`
     : "/search";
+
+  // Prefetch the highlighted result (arrow keys or hover) so opening it shows its
+  // loading skeleton instantly; debounced so fast arrowing doesn't fire every row
+  const highlightedUrl = unifiedResults[selectedIndex]?.detailUrl;
+  useEffect(() => {
+    if (!highlightedUrl) return;
+    const t = setTimeout(() => router.prefetch(highlightedUrl), 150);
+    return () => clearTimeout(t);
+  }, [highlightedUrl, router]);
 
   // Keep the keyboard-selected row visible inside the scrolling list
   useEffect(() => {
@@ -277,21 +287,45 @@ const GlobalCommandPalette: React.FC = () => {
 
   if (!open) return null;
 
+  const quickLinks = [
+    {
+      icon: TrendingUp,
+      title: "New & Hot",
+      description: "What everyone is watching today",
+      onSelect: () => navigateTo("/trending"),
+    },
+    {
+      icon: Sparkles,
+      title: "Explore anime",
+      description: "Top rated and currently airing",
+      onSelect: () => navigateTo("/anime"),
+    },
+    {
+      icon: Bookmark,
+      title: "My List",
+      description: "Titles you saved for later",
+      onSelect: () => navigateTo("/watch-later"),
+    },
+  ];
+
   return (
     <div
-      className="fixed inset-0 z-1100 flex items-start justify-center pt-[8vh] sm:pt-[12vh] px-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-1100 flex items-start justify-center bg-black/60 px-4 pt-[8vh] sm:pt-[12vh] animate-in fade-in duration-150"
       onClick={closePalette}
     >
       <div
-        className="w-full max-w-2xl bg-zinc-950/95 border border-white/15 rounded-2xl shadow-[0_30px_90px_rgba(0,0,0,0.95)] overflow-hidden animate-in zoom-in-95 slide-in-from-top-4 duration-200"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Search"
+        className="flex w-full max-w-2xl flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl animate-in fade-in zoom-in-[0.98] duration-150"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Search Input Bar */}
-        <div className="flex items-center gap-3 px-4 sm:px-5 py-4 border-b border-white/10">
+        {/* Search field */}
+        <div className="flex h-16 items-center gap-3 border-b border-border px-4 sm:px-5">
           {isFetching ? (
-            <Loader2 className="w-5 h-5 text-blue-500 animate-spin shrink-0" />
+            <Loader2 className="size-5 shrink-0 animate-spin text-primary" />
           ) : (
-            <Search className="w-5 h-5 text-white/40 shrink-0" />
+            <Search className="size-5 shrink-0 text-muted-foreground" />
           )}
           <input
             ref={inputRef}
@@ -302,45 +336,53 @@ const GlobalCommandPalette: React.FC = () => {
               setSelectedIndex(0);
             }}
             onKeyDown={handleInputKeyDown}
-            placeholder="Search movies, series, and anime..."
-            className="flex-1 bg-transparent text-white text-sm sm:text-base font-semibold placeholder:text-white/35 focus:outline-none"
+            placeholder="Search movies, series and anime"
+            aria-label="Search movies, series and anime"
+            className="min-w-0 flex-1 bg-transparent text-base font-semibold text-foreground placeholder:font-medium placeholder:text-muted-foreground focus:outline-none"
           />
           {query && (
             <button
+              type="button"
               onClick={() => setQuery("")}
-              className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-              aria-label="Clear search"
+              className="shrink-0 rounded-md px-2 py-1 text-sm font-semibold text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
             >
-              <X className="w-4 h-4" />
+              Clear
             </button>
           )}
-          <kbd className="hidden sm:inline-flex items-center px-2 py-1 rounded bg-white/5 border border-white/10 text-[10px] font-black uppercase tracking-widest text-white/40">
-            ESC
-          </kbd>
+          <button
+            type="button"
+            onClick={closePalette}
+            aria-label="Close search"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+          >
+            <X className="size-5" />
+          </button>
         </div>
 
-        {/* Category Filter Tabs */}
+        {/* Category tabs */}
         {debouncedQuery.length >= 2 && (
-          <div className="flex items-center gap-1.5 px-4 sm:px-5 py-2.5 border-b border-white/5 bg-white/[0.02]">
+          <div className="flex items-center gap-2 overflow-x-auto border-b border-border px-4 py-3 [scrollbar-width:none] sm:px-5">
             {(
               [
                 { id: "all", label: "All" },
                 { id: "movie", label: "Movies" },
-                { id: "tv", label: "TV Series" },
+                { id: "tv", label: "Series" },
                 { id: "anime", label: "Anime" },
               ] as const
             ).map((tab) => (
               <button
                 key={tab.id}
+                type="button"
                 onClick={() => {
                   setActiveTab(tab.id);
                   setSelectedIndex(0);
                 }}
+                aria-pressed={activeTab === tab.id}
                 className={cn(
-                  "px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider transition-all cursor-pointer",
+                  "h-9 shrink-0 rounded-lg px-4 text-sm font-semibold transition-colors cursor-pointer",
                   activeTab === tab.id
-                    ? "bg-blue-600 text-white shadow-sm shadow-blue-600/30"
-                    : "bg-white/5 text-white/50 hover:text-white hover:bg-white/10",
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-muted-foreground hover:text-foreground",
                 )}
               >
                 {tab.label}
@@ -349,234 +391,217 @@ const GlobalCommandPalette: React.FC = () => {
           </div>
         )}
 
-        {/* Results or Quick Actions */}
-        <div
-          ref={listRef}
-          className="max-h-[60vh] overflow-y-auto p-3 sm:p-4 space-y-4"
-        >
+        {/* Results or quick actions */}
+        <div ref={listRef} className="max-h-[60vh] overflow-y-auto p-2 sm:p-3">
           {debouncedQuery.length < 2 ? (
-            <>
+            <div className="flex flex-col gap-5 p-2">
               {recentSearches.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between px-2">
-                    <span className="text-[10px] font-black uppercase tracking-[0.2em] text-white/30">
-                      Recent Searches
-                    </span>
+                <section className="flex flex-col gap-2.5">
+                  <div className="flex items-center justify-between">
+                    <h3 className="text-xs font-semibold text-muted-foreground">
+                      Recent searches
+                    </h3>
                     <button
+                      type="button"
                       onClick={() => {
                         localStorage.removeItem(RECENT_SEARCHES_KEY);
                         setRecentSearches([]);
                       }}
-                      className="text-[10px] font-bold text-white/30 hover:text-white transition-colors cursor-pointer"
+                      className="text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
                     >
-                      Clear
+                      Clear all
                     </button>
                   </div>
-                  <div className="flex flex-wrap gap-2 px-1">
+                  <div className="flex flex-wrap gap-2">
                     {recentSearches.map((term) => (
                       <button
                         key={term}
+                        type="button"
                         onClick={() => setQuery(term)}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/5 hover:bg-white/10 border border-white/10 text-xs font-semibold text-white/80 hover:text-white transition-all cursor-pointer"
+                        className="inline-flex h-9 items-center gap-2 rounded-lg bg-muted px-3 text-sm font-medium text-foreground transition-colors hover:bg-foreground/10 cursor-pointer"
                       >
-                        <Clock className="w-3 h-3 text-white/40" />
+                        <Clock className="size-3.5 text-muted-foreground" />
                         {term}
                       </button>
                     ))}
                   </div>
-                </div>
+                </section>
               )}
 
-              <div className="space-y-2">
-                <span className="block px-2 text-[10px] font-black uppercase tracking-[0.2em] text-white/30">
-                  Quick Discovery
-                </span>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <section className="flex flex-col gap-2.5">
+                <h3 className="text-xs font-semibold text-muted-foreground">
+                  Jump to
+                </h3>
+                <div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
                   <button
+                    type="button"
                     onClick={() => {
                       closePalette();
                       openMoodPicker();
                     }}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-blue-600/10 hover:bg-blue-600/20 border border-blue-500/25 text-left transition-all cursor-pointer group"
+                    className="flex items-center gap-3 rounded-lg p-2.5 text-left transition-colors hover:bg-muted cursor-pointer"
                   >
-                    <div className="p-2 rounded-lg bg-blue-600/20 text-blue-400 group-hover:scale-110 transition-transform">
-                      <Wand2 className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-black text-white">
-                        Mood Picker
-                      </p>
-                      <p className="text-[11px] text-white/50">
-                        Get 3 tailored picks in seconds
-                      </p>
-                    </div>
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary text-white">
+                      <Wand2 className="size-4.5" />
+                    </span>
+                    <span className="flex min-w-0 flex-col">
+                      <span className="text-sm font-semibold text-foreground">
+                        Mood picker
+                      </span>
+                      <span className="truncate text-xs text-muted-foreground">
+                        Three picks for how you feel
+                      </span>
+                    </span>
                   </button>
-
-                  <button
-                    onClick={() => navigateTo("/trending")}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-left transition-all cursor-pointer group"
-                  >
-                    <div className="p-2 rounded-lg bg-white/5 text-blue-400">
-                      <TrendingUp className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-black text-white">
-                        Trending Now
-                      </p>
-                      <p className="text-[11px] text-white/50">
-                        Top movies & series today
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    onClick={() => navigateTo("/anime")}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-left transition-all cursor-pointer group"
-                  >
-                    <div className="p-2 rounded-lg bg-white/5 text-blue-400">
-                      <Sparkles className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-black text-white">
-                        Explore Anime
-                      </p>
-                      <p className="text-[11px] text-white/50">
-                        Top-rated & airing series
-                      </p>
-                    </div>
-                  </button>
-
-                  <button
-                    onClick={() => navigateTo("/watch-later")}
-                    className="flex items-center gap-3 p-3 rounded-xl bg-white/5 hover:bg-white/10 border border-white/5 text-left transition-all cursor-pointer group"
-                  >
-                    <div className="p-2 rounded-lg bg-white/5 text-blue-400">
-                      <Bookmark className="w-4 h-4" />
-                    </div>
-                    <div>
-                      <p className="text-xs font-black text-white">
-                        Watch Later
-                      </p>
-                      <p className="text-[11px] text-white/50">
-                        Your saved watchlist
-                      </p>
-                    </div>
-                  </button>
+                  {quickLinks.map((link) => (
+                    <button
+                      key={link.title}
+                      type="button"
+                      onClick={link.onSelect}
+                      className="flex items-center gap-3 rounded-lg p-2.5 text-left transition-colors hover:bg-muted cursor-pointer"
+                    >
+                      <span className="flex size-10 shrink-0 items-center justify-center rounded-lg bg-muted text-foreground">
+                        <link.icon className="size-4.5" />
+                      </span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="text-sm font-semibold text-foreground">
+                          {link.title}
+                        </span>
+                        <span className="truncate text-xs text-muted-foreground">
+                          {link.description}
+                        </span>
+                      </span>
+                    </button>
+                  ))}
                 </div>
-              </div>
-            </>
+              </section>
+            </div>
           ) : isFetching && unifiedResults.length === 0 ? (
-            <div className="py-12 flex flex-col items-center justify-center gap-3 text-white/40">
-              <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
-              <p className="text-xs font-bold uppercase tracking-widest">
-                Searching Movies, Series & Anime...
-              </p>
+            <div className="flex items-center justify-center gap-2.5 py-14 text-sm font-medium text-muted-foreground">
+              <Loader2 className="size-4 animate-spin text-primary" />
+              Searching movies, series and anime…
             </div>
           ) : unifiedResults.length === 0 ? (
-            <div className="py-12 text-center space-y-2">
-              <p className="text-sm font-bold text-white/70">
-                No matches for &ldquo;{debouncedQuery}&rdquo;
-              </p>
-              <p className="text-xs text-white/40">
-                Try another title or switch the category tab above.
-              </p>
-            </div>
+            <EmptyState
+              size="inline"
+              icon={SearchX}
+              title={`No matches for “${debouncedQuery}”`}
+              description="Try another title, or switch the category above."
+              action={{
+                label: "Open full search",
+                onClick: () => navigateTo(fullSearchUrl, query),
+              }}
+            />
           ) : (
-            <div className="space-y-1.5">
+            <ul className="flex flex-col gap-0.5" role="listbox" aria-label="Search results">
               {unifiedResults.map((item, idx) => {
                 const isSelected = idx === selectedIndex;
-                const TypeIcon =
-                  item.mediaType === "anime"
-                    ? Sparkles
-                    : item.mediaType === "tv"
-                      ? Tv
-                      : Film;
                 return (
-                  <div
+                  <li
                     key={item.key}
                     data-index={idx}
+                    role="option"
+                    aria-selected={isSelected}
                     onMouseEnter={() => setSelectedIndex(idx)}
                     onClick={() => navigateTo(item.detailUrl, query)}
                     className={cn(
-                      "flex items-center gap-3.5 p-2.5 rounded-xl border transition-all cursor-pointer",
-                      isSelected
-                        ? "bg-blue-600/15 border-blue-500/40"
-                        : "bg-transparent border-transparent hover:bg-white/5",
+                      "group relative flex items-center gap-4 rounded-lg p-2.5 pl-3.5 transition-colors cursor-pointer",
+                      isSelected ? "bg-muted" : "hover:bg-muted",
                     )}
                   >
-                    <div className="relative w-11 h-16 rounded-lg overflow-hidden bg-white/5 shrink-0 border border-white/10">
+                    <span
+                      aria-hidden
+                      className={cn(
+                        "absolute left-0 top-2 bottom-2 w-1 rounded-full bg-primary transition-opacity",
+                        isSelected ? "opacity-100" : "opacity-0",
+                      )}
+                    />
+                    <div className="relative h-24 w-16 shrink-0 overflow-hidden rounded-md bg-muted">
                       {item.posterUrl && (
                         <Image
                           src={item.posterUrl}
-                          alt={item.title}
+                          alt=""
                           fill
-                          sizes="48px"
+                          sizes="64px"
                           className="object-cover"
                         />
                       )}
                     </div>
 
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2">
-                        <h4 className="text-sm font-bold text-white truncate">
-                          {item.title}
-                        </h4>
-                        <span
-                          className={cn(
-                            "shrink-0 inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-black uppercase tracking-wider border",
-                            item.mediaType === "anime"
-                              ? "bg-purple-500/15 border-purple-500/30 text-purple-300"
-                              : item.mediaType === "tv"
-                                ? "bg-blue-500/15 border-blue-500/30 text-blue-300"
-                                : "bg-white/10 border-white/15 text-white/80",
-                          )}
-                        >
-                          <TypeIcon className="w-2.5 h-2.5" />
-                          {item.mediaType}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2.5 mt-1 text-xs text-white/45 font-medium">
-                        <span>{item.subtitle}</span>
+                    <div className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <p className="truncate text-base font-semibold text-foreground">
+                        {item.title}
+                      </p>
+                      <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
+                        <span className="truncate">{item.subtitle}</span>
                         {item.rating && (
-                          <span className="inline-flex items-center gap-1 text-green-400 font-bold">
-                            <Star className="w-3 h-3 fill-green-400" />
+                          <span className="inline-flex shrink-0 items-center gap-1 font-bold text-good">
+                            <Star className="size-3.5 fill-current" />
                             {item.rating}
                           </span>
                         )}
-                      </div>
+                      </p>
                     </div>
 
                     <button
+                      type="button"
                       onClick={(e) => {
                         e.stopPropagation();
                         navigateTo(item.watchUrl, query);
                       }}
-                      title="Play Now"
                       aria-label={`Play ${item.title}`}
-                      className="p-2.5 rounded-full bg-blue-600/90 hover:bg-blue-500 text-white shadow-lg shadow-blue-600/20 transition-transform active:scale-95 shrink-0 cursor-pointer"
+                      className={cn(
+                        "flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-foreground px-3 text-xs font-bold text-background transition-opacity hover:bg-foreground/85 cursor-pointer",
+                        isSelected ? "opacity-100" : "opacity-100 sm:opacity-0",
+                      )}
                     >
-                      <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
+                      <Play className="size-3.5 fill-current" />
+                      Play
                     </button>
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
         </div>
 
-        {/* Footer Hints */}
-        <div className="px-4 sm:px-5 py-2.5 border-t border-white/5 bg-black/40 flex items-center justify-between text-[10px] font-bold text-white/30 uppercase tracking-wider">
-          <span>↑↓ Navigate • Enter Open</span>
+        {/* Footer */}
+        <div className="flex items-center justify-between gap-4 border-t border-border px-4 py-3 sm:px-5">
+          <div className="hidden items-center gap-4 text-xs font-medium text-muted-foreground sm:flex">
+            <span className="flex items-center gap-1.5">
+              <Kbd>↑</Kbd>
+              <Kbd>↓</Kbd>
+              to move
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Kbd>↵</Kbd>
+              to open
+            </span>
+            <span className="flex items-center gap-1.5">
+              <Kbd>esc</Kbd>
+              to close
+            </span>
+          </div>
           <button
+            type="button"
             onClick={() => navigateTo(fullSearchUrl, query)}
-            className="text-blue-400 hover:text-blue-300 transition-colors cursor-pointer"
+            className="ml-auto inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline cursor-pointer"
           >
-            Open Full Advanced Search →
+            Open full search
+            <ArrowRight className="size-4" />
           </button>
         </div>
       </div>
     </div>
   );
 };
+
+function Kbd({ children }: { children: React.ReactNode }) {
+  return (
+    <kbd className="inline-flex h-5 min-w-5 items-center justify-center rounded border border-border bg-muted px-1 font-sans text-[11px] font-semibold text-muted-foreground">
+      {children}
+    </kbd>
+  );
+}
 
 export default GlobalCommandPalette;

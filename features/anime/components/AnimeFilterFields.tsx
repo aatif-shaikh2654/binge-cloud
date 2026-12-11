@@ -17,6 +17,14 @@ import { cn } from "@/shared/lib/utils";
 import { ChevronDown, X } from "lucide-react";
 import React from "react";
 import { ANILIST_GENRES } from "@/features/anime/constants/anilist";
+import {
+  filterChipClass,
+  filterChipRemoveClass,
+  filterFieldClass,
+  filterLabelClass,
+  filterTriggerActiveClass,
+  filterTriggerClass,
+} from "@/features/search/components/FilterBarContainer";
 
 interface AnimeFilterFieldsProps {
   selectedGenres: string[];
@@ -30,7 +38,6 @@ interface AnimeFilterFieldsProps {
   defaultSort?: string;
   defaultFormat?: string;
 }
-
 
 export const AnimeFilterFields: React.FC<AnimeFilterFieldsProps> = ({
   selectedGenres,
@@ -82,31 +89,28 @@ export const AnimeFilterFields: React.FC<AnimeFilterFieldsProps> = ({
 
   return (
     <>
-      {/* Genre select (Multi-Select Dropdown) */}
-      <div className="flex flex-col gap-1.5 w-full">
-        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 font-sans">
-          Genres
-        </label>
+      {/* Genres (multi-select) */}
+      <div className={filterFieldClass}>
+        <span className={filterLabelClass}>Genres</span>
         <DropdownMenu>
           <DropdownMenuTrigger
             className={cn(
-              "flex h-10 w-full items-center justify-between gap-2 rounded-lg border bg-black/60 py-2 pr-2.5 pl-3 text-sm whitespace-nowrap shadow-lg transition-all duration-300 ease-out outline-hidden cursor-pointer hover:border-blue-500/40 hover:bg-zinc-900/40 hover:shadow-[0_0_15px_rgba(59,130,246,0.12)] text-left focus-visible:border-blue-500/80 focus-visible:ring-4 focus-visible:ring-blue-500/15",
-              selectedGenres.length > 0
-                ? "border-blue-500/50 bg-blue-950/20 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]"
-                : "border-white/10 text-white",
+              "flex items-center justify-between gap-2 px-3 text-left whitespace-nowrap outline-hidden cursor-pointer",
+              filterTriggerClass,
+              selectedGenres.length > 0 && filterTriggerActiveClass,
             )}
           >
             <span className="truncate">{getGenresLabel(selectedGenres)}</span>
-            <ChevronDown className="size-4 shrink-0 text-white/40" />
+            <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent className="max-h-[300px] w-(--radix-dropdown-menu-trigger-width) min-w-[200px] overflow-y-auto bg-zinc-950 border border-white/10 text-white rounded-lg p-1.5 shadow-2xl">
+          <DropdownMenuContent className="max-h-[320px] w-(--anchor-width) min-w-[200px] overflow-y-auto bg-popover border border-border text-popover-foreground rounded-lg p-1.5 shadow-xl">
             {ANILIST_GENRES.map((g) => (
               <DropdownMenuCheckboxItem
                 key={g}
                 checked={selectedGenres.includes(g)}
                 onCheckedChange={() => handleToggleGenre(g)}
                 closeOnClick={false}
-                className="cursor-pointer py-2 pr-8 pl-3 text-sm rounded-lg hover:bg-white/5 hover:text-white focus:bg-white/5 focus:text-white"
+                className="cursor-pointer py-2 pr-8 pl-3 text-sm font-medium rounded-md hover:bg-muted focus:bg-muted focus:text-foreground"
               >
                 {g}
               </DropdownMenuCheckboxItem>
@@ -114,20 +118,18 @@ export const AnimeFilterFields: React.FC<AnimeFilterFieldsProps> = ({
           </DropdownMenuContent>
         </DropdownMenu>
         {selectedGenres.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 mt-2 animate-in fade-in slide-in-from-top-1 duration-200">
+          <div className="flex flex-wrap gap-1.5 pt-1">
             {selectedGenres.map((genre) => (
-              <span
-                key={genre}
-                className="inline-flex items-center gap-1 pl-2 pr-1.5 py-0.5 rounded-md text-[11px] font-medium bg-blue-500/10 border border-blue-500/20 text-blue-400"
-              >
+              <span key={genre} className={filterChipClass}>
                 {genre}
                 <button
                   type="button"
+                  aria-label={`Remove ${genre}`}
                   onClick={(e) => {
                     e.stopPropagation();
                     handleToggleGenre(genre);
                   }}
-                  className="p-0.5 rounded-sm hover:bg-blue-500/20 text-blue-400/70 hover:text-blue-300 transition-colors cursor-pointer"
+                  className={filterChipRemoveClass}
                 >
                   <X className="size-3" />
                 </button>
@@ -137,20 +139,17 @@ export const AnimeFilterFields: React.FC<AnimeFilterFieldsProps> = ({
         )}
       </div>
 
-      {/* Release Year select */}
-      <div className="flex flex-col gap-1.5 w-full">
-        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 font-sans">
-          Release Year
-        </label>
+      {/* Release year */}
+      <div className={filterFieldClass}>
+        <span className={filterLabelClass}>Release Year</span>
         <Select
           value={selectedYear}
           onValueChange={(val) => setSelectedYear(val || "all")}
         >
           <SelectTrigger
             className={cn(
-              "w-full transition-all duration-300",
-              selectedYear !== "all" &&
-                "border-blue-500/50 bg-blue-950/20 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]",
+              filterTriggerClass,
+              selectedYear !== "all" && filterTriggerActiveClass,
             )}
           >
             <SelectValue placeholder="All Years">
@@ -168,20 +167,17 @@ export const AnimeFilterFields: React.FC<AnimeFilterFieldsProps> = ({
         </Select>
       </div>
 
-      {/* Format select */}
-      <div className="flex flex-col gap-1.5 w-full">
-        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 font-sans">
-          Format
-        </label>
+      {/* Format */}
+      <div className={filterFieldClass}>
+        <span className={filterLabelClass}>Format</span>
         <Select
           value={selectedFormat}
           onValueChange={(val) => setSelectedFormat(val || "all")}
         >
           <SelectTrigger
             className={cn(
-              "w-full transition-all duration-300",
-              selectedFormat !== defaultFormat &&
-                "border-blue-500/50 bg-blue-950/20 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]",
+              filterTriggerClass,
+              selectedFormat !== defaultFormat && filterTriggerActiveClass,
             )}
           >
             <SelectValue placeholder="All Formats">
@@ -199,20 +195,17 @@ export const AnimeFilterFields: React.FC<AnimeFilterFieldsProps> = ({
         </Select>
       </div>
 
-      {/* Sort By select */}
-      <div className="flex flex-col gap-1.5 w-full">
-        <label className="text-[10px] font-black uppercase tracking-widest text-white/20 font-sans">
-          Sort By
-        </label>
+      {/* Sort */}
+      <div className={filterFieldClass}>
+        <span className={filterLabelClass}>Sort By</span>
         <Select
           value={selectedSort}
           onValueChange={(val) => setSelectedSort(val || "POPULARITY_DESC")}
         >
           <SelectTrigger
             className={cn(
-              "w-full transition-all duration-300",
-              selectedSort !== defaultSort &&
-                "border-blue-500/50 bg-blue-950/20 text-blue-400 shadow-[0_0_15px_rgba(59,130,246,0.15)]",
+              filterTriggerClass,
+              selectedSort !== defaultSort && filterTriggerActiveClass,
             )}
           >
             <SelectValue placeholder="Sort By">

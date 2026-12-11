@@ -14,20 +14,21 @@ const AutoplayToggle: React.FC<{ className?: string }> = ({ className }) => {
 
   return (
     <button
+      type="button"
       onClick={() => setAutoPlayNext(!autoPlayNext)}
       aria-pressed={autoPlayNext}
       title={autoPlayNext ? "Autoplay next episode: on" : "Autoplay next episode: off"}
       className={cn(
-        "px-3 rounded-lg bg-black/90 border border-white/10 transition-all shadow-xl flex items-center gap-1.5 cursor-pointer active:scale-95 hover:bg-zinc-900 hover:border-blue-500/50",
-        autoPlayNext ? "text-white" : "text-white/40",
+        "flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-3.5 transition-colors hover:bg-white/10 cursor-pointer",
+        autoPlayNext ? "text-foreground" : "text-muted-foreground",
         className,
       )}
     >
       <SkipForward
-        className={cn("w-4 h-4", autoPlayNext ? "text-blue-400" : "text-white/40")}
+        className={cn("size-4", autoPlayNext ? "text-primary" : "text-muted-foreground")}
       />
-      <span className="hidden md:inline text-[10px] font-black uppercase tracking-widest">
-        Autoplay {autoPlayNext ? "On" : "Off"}
+      <span className="hidden md:inline text-sm font-semibold">
+        Autoplay {autoPlayNext ? "on" : "off"}
       </span>
     </button>
   );

@@ -19,7 +19,6 @@ export { AuthProvider, useAuth } from "./providers/AuthProvider";
 // Shared Layout Components
 export { default as Header } from "./components/layout/Header";
 export { default as Footer } from "./components/layout/Footer";
-export { default as Sidebar } from "./components/layout/Sidebar";
 export { default as PageHeader } from "./components/layout/PageHeader";
 
 // Shared Feedback Components

@@ -39,23 +39,28 @@ const SlowStreamPrompt: React.FC<SlowStreamPromptProps> = ({
   }
 
   return (
-    <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-150 flex items-center gap-3 px-4 py-2.5 bg-zinc-950/95 backdrop-blur-xl border border-white/15 rounded-full shadow-[0_15px_40px_rgba(0,0,0,0.8)] animate-in fade-in slide-in-from-bottom-3 duration-300">
-      <span className="text-xs font-semibold text-white/70 whitespace-nowrap">
+    <div
+      role="status"
+      className="dark fixed bottom-20 left-1/2 -translate-x-1/2 z-150 flex w-max max-w-[calc(100vw-2rem)] items-center gap-3 rounded-xl border border-border bg-popover py-2 pr-2 pl-4 text-popover-foreground shadow-2xl animate-in fade-in slide-in-from-bottom-3 duration-300"
+    >
+      <span className="text-sm font-medium text-muted-foreground">
         Stream taking a while?
       </span>
       <button
+        type="button"
         onClick={onSwitchNextServer}
-        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer active:scale-95"
+        className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-lg bg-primary px-3 text-sm font-bold text-white transition-colors hover:bg-blue-700 cursor-pointer"
       >
-        <RefreshCw className="w-3 h-3" />
+        <RefreshCw className="size-4" />
         Try {nextServerName}
       </button>
       <button
+        type="button"
         onClick={() => setDismissedKey(serverKey)}
         aria-label="Dismiss slow stream notice"
-        className="p-1 rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+        className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
       >
-        <X className="w-3.5 h-3.5" />
+        <X className="size-4" />
       </button>
     </div>
   );

@@ -112,28 +112,28 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
     >
       <Link
         href={`/anime/detail?id=${anime.id}`}
-        className="group flex flex-col gap-3 cursor-pointer"
+        className="group flex flex-col gap-2.5 cursor-pointer"
       >
-        <div className="relative aspect-2/3 w-full overflow-hidden rounded-xl border border-white/5 bg-white/5 transition-all duration-500 group-hover:border-white/20">
+        <div className="dark relative aspect-2/3 w-full overflow-hidden rounded-lg bg-muted ring-0 ring-primary transition-shadow duration-300 group-hover:ring-2">
           {coverSrc ? (
             <Image
               src={coverSrc}
               alt={title}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-110"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             />
           ) : (
-            <div className="absolute inset-0 bg-white/5 flex items-center justify-center">
-              <span className="text-white/20 text-xs">No Image</span>
+            <div className="absolute inset-0 bg-foreground/5 flex items-center justify-center">
+              <span className="text-muted-foreground text-xs">No Image</span>
             </div>
           )}
 
           {/* Play overlay */}
           {!hasNoEpisodes && (
-            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 bg-black/40 backdrop-blur-[2px] z-20">
-              <div className="w-14 h-14 bg-blue-600 rounded-full flex items-center justify-center shadow-[0_0_40px_rgba(37,99,235,0.6)] transform scale-50 group-hover:scale-100 transition-all duration-500 ease-out">
-                <FaPlay className="text-white text-xl ml-1" />
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all duration-500 bg-black/40 z-20">
+              <div className="size-12 bg-primary rounded-full flex items-center justify-center">
+                <FaPlay className="text-white text-base ml-0.5" />
               </div>
             </div>
           )}
@@ -142,25 +142,25 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
           <div className="absolute top-2 left-3 right-3 flex items-center justify-between gap-1.5 z-10 pointer-events-none">
             <div className="flex items-center gap-1.5">
               {isMovie ? (
-                <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
+                <span className="bg-red-600 text-white text-[11px] font-bold px-1.5 py-0.5 rounded uppercase">
                   Movie
                 </span>
               ) : (
                 latestEpisode != null &&
                 latestEpisode > 0 && (
-                  <span className="bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
+                  <span className="bg-primary text-white text-[11px] font-bold px-1.5 py-0.5 rounded uppercase">
                     EP {latestEpisode}
                   </span>
                 )
               )}
               {badge && (
-                <span className="bg-black/75 backdrop-blur-md border border-white/15 text-blue-300 text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
+                <span className="bg-black/75 text-blue-300 text-[11px] font-bold px-1.5 py-0.5 rounded uppercase">
                   {badge}
                 </span>
               )}
             </div>
             {inWatchlist && (
-              <span className="bg-black/70 backdrop-blur-md border border-white/15 text-blue-400 p-1 rounded">
+              <span className="bg-black/70 border border-foreground/15 text-blue-400 p-1 rounded">
                 <Bookmark className="w-2.5 h-2.5 fill-blue-400" />
               </span>
             )}
@@ -168,14 +168,14 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
 
           {isResumable && (
             <div className="absolute bottom-2.5 left-2.5 z-10 pointer-events-none">
-              <span className="bg-black/75 backdrop-blur-md border border-white/15 text-emerald-400 text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
+              <span className="bg-black/75 border border-foreground/15 text-emerald-400 text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
                 {historyItem?.episode ? `EP ${historyItem.episode}` : "Watched"}
               </span>
             </div>
           )}
 
           {progressPercent > 0 && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/15 z-10 pointer-events-none">
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-foreground/15 z-10 pointer-events-none">
               <div
                 className="h-full bg-blue-500"
                 style={{ width: `${progressPercent}%` }}
@@ -185,9 +185,9 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
         </div>
 
         <div className="flex flex-col gap-0.5 px-1">
-          <h3 className="text-sm font-bold text-white line-clamp-1">{title}</h3>
-          <p className="text-[11px] font-medium text-white/40 tracking-tight">
-            {[year, status].filter(Boolean).join(" • ")}
+          <h3 className="text-sm font-semibold text-foreground line-clamp-1 group-hover:text-primary transition-colors">{title}</h3>
+          <p className="text-xs text-muted-foreground">
+            {[year, status].filter(Boolean).join(" · ")}
           </p>
         </div>
       </Link>
@@ -195,13 +195,13 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
       {/* Hover detail card */}
       {isHovered && !disableHoverCard && (
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[380px] bg-card rounded-xl overflow-hidden shadow-[0_20px_50px_rgba(0,0,0,0.8)] z-300 animate-in zoom-in-95 duration-200"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] bg-popover text-popover-foreground border border-border rounded-xl overflow-hidden shadow-2xl z-300 animate-in zoom-in-95 duration-200"
           style={{ transformOrigin: "center" }}
         >
           {/* Banner / cover preview */}
           <Link
             href={`/anime/detail?id=${anime.id}`}
-            className="relative h-[200px] block overflow-hidden"
+            className="dark relative aspect-video block overflow-hidden bg-black"
           >
             <Image
               src={anime.bannerImage || coverSrc || ""}
@@ -210,11 +210,10 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
               sizes="320px"
               className="object-cover"
             />
-            <div className="absolute inset-0 bg-linear-to-t from-card via-card/40 to-transparent" />
 
             {isMovie ? (
               <div className="absolute top-2.5 left-3 z-30">
-                <span className="bg-red-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
+                <span className="bg-red-600 text-white text-[11px] font-bold px-1.5 py-0.5 rounded uppercase">
                   Movie
                 </span>
               </div>
@@ -222,7 +221,7 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
               latestEpisode != null &&
               latestEpisode > 0 && (
                 <div className="absolute top-2.5 left-3 z-30">
-                  <span className="bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
+                  <span className="bg-primary text-white text-[11px] font-bold px-1.5 py-0.5 rounded uppercase">
                     EP {latestEpisode}
                   </span>
                 </div>
@@ -230,7 +229,7 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
             )}
           </Link>
 
-          <div className="p-4 space-y-3">
+          <div className="p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {hasNoEpisodes ? (
@@ -263,7 +262,7 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
                   size="icon-sm"
                   className={cn(
                     "size-9",
-                    inWatchlist && "bg-white text-black hover:bg-white/90",
+                    inWatchlist && "bg-foreground text-background hover:bg-foreground/90",
                   )}
                   onClick={handleWatchlistToggle}
                 >
@@ -277,27 +276,27 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
             </div>
             <Link
               href={`/anime/detail?id=${anime.id}`}
-              className="block cursor-pointer! space-y-3"
+              className="flex flex-col gap-2 cursor-pointer!"
             >
               <div className="flex items-center gap-2 flex-wrap">
                 {anime.averageScore != null && (
-                  <span className="text-green-500 font-black text-xs uppercase tracking-wider">
-                    {anime.averageScore}% Score
+                  <span className="text-good font-bold text-xs">
+                    {anime.averageScore}% score
                   </span>
                 )}
                 {year && (
-                  <span className="text-white/40 text-[10px] font-bold border border-white/10 px-1.5 py-0.5 rounded uppercase">
+                  <span className="text-muted-foreground text-xs font-semibold">
                     {year}
                   </span>
                 )}
                 {format && (
-                  <span className="text-white/40 text-[10px] font-bold border border-white/10 px-1.5 py-0.5 rounded uppercase">
+                  <span className="text-muted-foreground text-xs font-semibold uppercase border border-border rounded px-1.5 py-px">
                     {format}
                   </span>
                 )}
               </div>
 
-              <h3 className="text-base font-black text-white leading-tight truncate hover:text-blue-500 transition-colors">
+              <h3 className="text-base font-black text-foreground leading-tight truncate hover:text-primary transition-colors">
                 {title}
               </h3>
 

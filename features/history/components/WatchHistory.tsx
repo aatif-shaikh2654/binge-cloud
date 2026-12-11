@@ -5,19 +5,23 @@ import { Skeleton } from "@/shared/components/ui/skeleton";
 import dynamic from "next/dynamic";
 
 export const WatchHistorySkeleton = () => (
-  <section className="ps-8! lg:ps-24! md:pt-8 md:pb-4 pb-4 overflow-hidden">
-    <div className="flex items-center justify-between mb-8 pe-8! lg:pe-24!">
-      <div className="flex items-center gap-4">
-        <div className="w-1.5 h-8 bg-white/10 rounded-full" />
-        <div className="w-48 h-8 bg-white/5 animate-pulse rounded-md" />
+  <section className="ps-6! lg:ps-20! md:pt-8 md:pb-4 py-4 overflow-hidden">
+    <div className="flex items-end justify-between gap-4 mb-4 pe-6! lg:pe-20!">
+      <Skeleton className="h-7 md:h-8 w-52 rounded-md" />
+      <div className="hidden md:flex items-center gap-1.5">
+        <Skeleton className="size-9 rounded-lg" />
+        <Skeleton className="size-9 rounded-lg" />
       </div>
     </div>
-    <div className="flex gap-4 md:gap-6 overflow-hidden">
+    <div className="flex gap-4 md:gap-5 overflow-hidden">
       {[...Array(4)].map((_, i) => (
-        <Skeleton
-          key={i}
-          className="w-[240px] md:w-[300px] lg:w-[400px] shrink-0 aspect-video rounded-2xl"
-        />
+        <div key={i} className="w-[240px] md:w-[300px] lg:w-[360px] shrink-0 flex flex-col gap-2.5">
+          <Skeleton className="w-full aspect-video rounded-lg" />
+          <div className="flex flex-col gap-1.5 px-0.5">
+            <Skeleton className="h-3.5 w-2/3 rounded" />
+            <Skeleton className="h-3 w-1/3 rounded" />
+          </div>
+        </div>
       ))}
     </div>
   </section>

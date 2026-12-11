@@ -3,18 +3,18 @@
 import { getSeasonDetails } from "@/features/media/services/all.service";
 import { isEpisodeWatched, useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { type TMDBSeason } from "@/features/media/types/tmdb";
-import { buttonVariants } from "@/shared/components/ui/button";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/shared/components/ui/sheet";
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/shared/components/ui/popover";
 import { cn } from "@/shared/lib/utils";
 import { useQuery } from "@tanstack/react-query";
-import { Check, ChevronRight, List, Loader2, Play } from "lucide-react";
+import { Check, List, Play } from "lucide-react";
 import Image from "next/image";
 import React, { useEffect, useRef, useState } from "react";
 
@@ -52,7 +52,7 @@ const EpisodeSwitcher: React.FC<EpisodeSwitcherProps> = ({
 
   useEffect(() => {
     if (open && !isLoading) {
-      // Use a slightly longer timeout to ensure Radix Sheet animation and ScrollArea are ready
+      // Use a slightly longer timeout to ensure the dropdown animation and ScrollArea are ready
       const timer = setTimeout(() => {
         if (activeRef.current) {
           activeRef.current.scrollIntoView({
@@ -65,147 +65,145 @@ const EpisodeSwitcher: React.FC<EpisodeSwitcherProps> = ({
     }
   }, [open, isLoading, selectedSeason, currentEpisode, currentSeason]);
 
+  const selectedSeasonInfo = seasons.find(
+    (season) => season.season_number === selectedSeason,
+  );
+
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
-        className={cn(
-          buttonVariants({ variant: "outline" }),
-          "bg-black border-white/10 text-white hover:bg-zinc-900 h-12 px-4 rounded-lg gap-3 shadow-xl hover:border-blue-500/50 transition-all group/btn",
-        )}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        title="Episodes"
+        className="flex h-8 items-center gap-2 rounded-full px-3 text-foreground transition-colors hover:bg-white/10 cursor-pointer"
       >
-        <div className="relative">
-          <List className="w-5 h-5 text-blue-500 group-hover/btn:scale-110 transition-transform" />
-          <div className="absolute -top-1 -right-1 w-2 h-2 bg-blue-500 rounded-full shadow-[0_0_8px_rgba(59,130,246,0.5)]" />
-        </div>
-        <div className="flex flex-col items-start text-left">
-          <span className="font-black uppercase tracking-widest text-[12px] leading-none">
-            S{currentSeason} • E{currentEpisode}
-          </span>
-        </div>
-      </SheetTrigger>
-      <SheetContent
-        side="right"
-        className="bg-zinc-950 border-l border-white/10 text-white w-full! md:w-[480px]! p-0 flex flex-col"
-      >
-        <SheetHeader className="p-6 pb-4 border-b border-white/5 bg-linear-to-b from-white/1 to-transparent shrink-0">
-          <div className="flex items-center justify-between">
-            <SheetTitle className="text-white text-xl font-black tracking-tighter flex items-center gap-2.5">
-              <div className="p-1.5 bg-blue-600/10 rounded-lg border border-blue-500/20">
-                <List className="w-4 h-4 text-blue-500" />
-              </div>
-              Episodes
-            </SheetTitle>
+        <List className="size-4 text-muted-foreground" />
+        <span className="text-sm font-bold tabular-nums">
+          S{currentSeason} · E{currentEpisode}
+        </span>
+      </PopoverTrigger>
+      <PopoverContent className="dark h-[min(70vh,560px)] w-[min(420px,calc(100vw-24px))]">
+        <div className="flex shrink-0 flex-col gap-3 border-b border-white/10 p-4">
+          <div className="flex flex-col gap-1">
+            <PopoverTitle>Episodes</PopoverTitle>
+            <PopoverDescription>
+              {selectedSeasonInfo?.name ||
+                (selectedSeason === 0 ? "Specials" : `Season ${selectedSeason}`)}
+              {episodes.length > 0 && ` · ${episodes.length} episodes`}
+            </PopoverDescription>
           </div>
 
-          <div className="flex gap-2 overflow-x-auto pb-2 pt-3.5 no-scrollbar">
-            {seasons
-              .map((season) => (
+          {seasons.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none]">
+              {seasons.map((season) => (
                 <button
                   key={season.id}
+                  type="button"
                   onClick={() => setSelectedSeason(season.season_number)}
-                  className={`shrink-0 px-3.5 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-[0.15em] transition-all border active:scale-95 ${
+                  aria-pressed={selectedSeason === season.season_number}
+                  className={cn(
+                    "h-9 shrink-0 rounded-lg px-4 text-sm font-semibold transition-colors cursor-pointer",
                     selectedSeason === season.season_number
-                      ? "bg-blue-600 border-blue-500 text-white shadow-lg shadow-blue-600/20"
-                      : "bg-zinc-900 border-white/5 text-white/40 hover:text-white hover:bg-zinc-800"
-                  }`}
+                      ? "bg-foreground text-background"
+                      : "bg-muted text-muted-foreground hover:text-foreground",
+                  )}
                 >
                   {season.season_number === 0 ? "Specials" : `Season ${season.season_number}`}
                 </button>
               ))}
-          </div>
-        </SheetHeader>
+            </div>
+          )}
+        </div>
 
         <ScrollArea className="flex-1 min-h-0">
-          <div className="p-4 flex flex-col gap-3">
-            {isLoading ? (
-              <div className="flex justify-center py-10">
-                <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
-              </div>
-            ) : (
-              episodes.map((episode) => (
-                <button
-                  key={episode.id}
-                  onClick={() => {
-                    onEpisodeChange(selectedSeason, episode.episode_number);
-                    setOpen(false);
-                  }}
-                  ref={
+          <ul className="flex flex-col gap-1 p-3">
+            {isLoading
+              ? Array.from({ length: 8 }, (_, i) => (
+                  <li key={i} className="flex items-center gap-3 p-2">
+                    <Skeleton className="aspect-video w-28 shrink-0 rounded-md" />
+                    <div className="flex flex-1 flex-col gap-2">
+                      <Skeleton className="h-3 w-16" />
+                      <Skeleton className="h-4 w-3/4" />
+                    </div>
+                  </li>
+                ))
+              : episodes.map((episode) => {
+                  const isActive =
                     currentSeason === selectedSeason &&
-                    currentEpisode === episode.episode_number
-                      ? activeRef
-                      : null
-                  }
-                  className={`flex items-center gap-3.5 p-2.5 rounded-lg border transition-all duration-300 active:scale-[0.98] group ${
-                    currentSeason === selectedSeason &&
-                    currentEpisode === episode.episode_number
-                      ? "bg-blue-600/80 border-blue-400 text-white shadow-lg shadow-blue-600/20 backdrop-blur-sm"
-                      : "bg-black border-white/5 text-white/60 hover:bg-zinc-900 hover:border-white/10 hover:text-white"
-                  }`}
-                >
-                  <div className="relative w-24 h-14 shrink-0 rounded-md overflow-hidden bg-white/5 border border-white/5 group-hover:border-blue-500/30 transition-all duration-500">
-                    {episode.still_path ? (
-                      <Image
-                        src={`https://image.tmdb.org/t/p/w300${episode.still_path}`}
-                        alt={episode.name}
-                        fill
-                        sizes="100px"
-                        className="object-cover transition-transform duration-700 group-hover:scale-110"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center bg-blue-600/5">
-                        <span className="text-[10px] font-black opacity-20">
-                          N/A
-                        </span>
-                      </div>
-                    )}
-                    <div className="absolute inset-0 bg-linear-to-t from-black/80 via-transparent to-transparent opacity-60 group-hover:opacity-40 transition-opacity" />
+                    currentEpisode === episode.episode_number;
+                  const watched =
+                    !isActive &&
+                    isEpisodeWatched(
+                      historyItem,
+                      episode.episode_number,
+                      selectedSeason,
+                    );
+                  return (
+                    <li key={episode.id}>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onEpisodeChange(selectedSeason, episode.episode_number);
+                          setOpen(false);
+                        }}
+                        ref={isActive ? activeRef : null}
+                        aria-current={isActive ? "true" : undefined}
+                        className={cn(
+                          "relative flex w-full items-center gap-3 rounded-lg p-2 text-left transition-colors cursor-pointer",
+                          isActive ? "bg-muted" : "hover:bg-muted",
+                        )}
+                      >
+                        {isActive && (
+                          <span
+                            aria-hidden
+                            className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-primary"
+                          />
+                        )}
+                        <div className="relative aspect-video w-28 shrink-0 overflow-hidden rounded-md bg-muted">
+                          {episode.still_path ? (
+                            <Image
+                              src={`https://image.tmdb.org/t/p/w300${episode.still_path}`}
+                              alt=""
+                              fill
+                              sizes="112px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <span className="absolute inset-0 flex items-center justify-center text-sm font-bold text-muted-foreground">
+                              {episode.episode_number}
+                            </span>
+                          )}
+                          {isActive ? (
+                            <span className="absolute inset-0 flex items-center justify-center bg-black/50">
+                              <Play className="size-5 fill-white text-white" />
+                            </span>
+                          ) : watched ? (
+                            <span className="absolute top-1 left-1 inline-flex items-center gap-0.5 rounded bg-black/70 px-1 py-0.5 text-[11px] font-bold text-white">
+                              <Check className="size-3" />
+                              Watched
+                            </span>
+                          ) : null}
+                        </div>
 
-                    {currentSeason === selectedSeason &&
-                    currentEpisode === episode.episode_number ? (
-                      <div className="absolute inset-0 flex items-center justify-center bg-white/10 backdrop-blur-[1px]">
-                        <Play className="w-5 h-5 fill-white" />
-                      </div>
-                    ) : isEpisodeWatched(
-                        historyItem,
-                        episode.episode_number,
-                        selectedSeason,
-                      ) ? (
-                      <div className="absolute top-1 left-1 w-4 h-4 rounded-full bg-emerald-500 flex items-center justify-center shadow">
-                        <Check className="w-2.5 h-2.5 text-white stroke-[3]" />
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <div className="flex-1 text-left min-w-0 py-0.5">
-                    <p
-                      className={cn(
-                        "text-[13px] font-bold line-clamp-1 transition-colors duration-300",
-                        currentSeason === selectedSeason &&
-                          currentEpisode === episode.episode_number
-                          ? "text-white"
-                          : "group-hover:text-white",
-                      )}
-                    >
-                      {episode.name}
-                    </p>
-                    <p className="text-[10px] font-medium text-white/30 line-clamp-1 mt-1 uppercase tracking-wider">
-                      Episode {episode.episode_number}
-                    </p>
-                  </div>
-
-                  {!(
-                    currentSeason === selectedSeason &&
-                    currentEpisode === episode.episode_number
-                  ) && (
-                    <ChevronRight className="w-4 h-4 opacity-0 -translate-x-2 group-hover:opacity-40 group-hover:translate-x-0 transition-all duration-300 text-white" />
-                  )}
-                </button>
-              ))
-            )}
-          </div>
+                        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+                          <p
+                            className={cn(
+                              "text-xs font-semibold",
+                              isActive ? "text-foreground" : "text-muted-foreground",
+                            )}
+                          >
+                            {isActive ? "Now playing · " : ""}Episode {episode.episode_number}
+                          </p>
+                          <p className="line-clamp-2 text-sm font-semibold text-foreground">
+                            {episode.name}
+                          </p>
+                        </div>
+                      </button>
+                    </li>
+                  );
+                })}
+          </ul>
         </ScrollArea>
-      </SheetContent>
-    </Sheet>
+      </PopoverContent>
+    </Popover>
   );
 };
 

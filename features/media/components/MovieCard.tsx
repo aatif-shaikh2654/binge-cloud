@@ -24,15 +24,16 @@ interface MovieCardProps {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   movie: TMDBMovie | UnifiedMediaItem | any;
   mediaType?: MediaType;
-  rank?: number;
   isWatchLaterPage?: boolean;
+  /** Renders the title over the bottom of the poster instead of below it (no year/type line) */
+  titleInside?: boolean;
 }
 
 const MovieCard: React.FC<MovieCardProps> = ({
   movie,
   mediaType,
-  rank,
   isWatchLaterPage,
+  titleInside,
 }) => {
   const router = useRouter();
 
@@ -75,8 +76,8 @@ const MovieCard: React.FC<MovieCardProps> = ({
       onMouseLeave={handleMouseLeave}
     >
       {/* Base Card Wrapper */}
-      <div className="group flex flex-col gap-3 relative">
-        <div className="relative aspect-2/3 w-full overflow-hidden rounded-xl border border-white/5 bg-white/5 transition-all duration-500 group-hover:border-white/20">
+      <div className="group flex flex-col gap-2.5 relative">
+        <div className="dark relative aspect-2/3 w-full overflow-hidden rounded-lg bg-muted ring-0 ring-primary transition-shadow duration-300 group-hover:ring-2">
           {/* Poster Image Link */}
           <Link
             href={detailUrl}
@@ -87,7 +88,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
               alt={movie.title || movie.name || "Movie Poster"}
               fill
               sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-              className="object-cover transition-transform duration-500 group-hover:scale-110"
+              className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
             />
           </Link>
 
@@ -96,13 +97,13 @@ const MovieCard: React.FC<MovieCardProps> = ({
             className={cn(
               "absolute inset-0 items-center justify-center gap-3 transition-all duration-500 z-20 pointer-events-none",
               isWatchLaterPage
-                ? "hidden md:flex md:opacity-0 md:group-hover:opacity-100 bg-black/40 backdrop-blur-[2px]"
-                : "flex opacity-0 group-hover:opacity-100 bg-black/40 backdrop-blur-[2px]",
+                ? "hidden md:flex md:opacity-0 md:group-hover:opacity-100 bg-black/40"
+                : "flex opacity-0 group-hover:opacity-100 bg-black/40",
             )}
           >
             {!hasNoEpisodes && (
               <div
-                className="w-14 h-14 bg-blue-600 hover:bg-blue-500 rounded-full flex items-center justify-center shadow-[0_0_40px_rgba(37,99,235,0.6)] transform scale-50 group-hover:scale-100 transition-all duration-500 ease-out cursor-pointer pointer-events-auto"
+                className="size-12 bg-primary hover:bg-blue-700 rounded-full flex items-center justify-center transition-colors cursor-pointer pointer-events-auto"
                 onClick={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
@@ -110,12 +111,12 @@ const MovieCard: React.FC<MovieCardProps> = ({
                   router.push(watchUrl);
                 }}
               >
-                <FaPlay className="text-white text-xl ml-1" />
+                <FaPlay className="text-white text-base ml-0.5" />
               </div>
             )}
             {isWatchLaterPage && (
               <div
-                className="w-14 h-14 bg-white/20 hover:bg-red-600/90 rounded-full flex items-center justify-center shadow-[0_0_40px_rgba(0,0,0,0.4)] hover:shadow-[0_0_40px_rgba(220,38,38,0.6)] transform scale-50 group-hover:scale-100 transition-all duration-500 ease-out cursor-pointer pointer-events-auto"
+                className="size-12 bg-black/70 hover:bg-red-600 rounded-full flex items-center justify-center transition-colors cursor-pointer pointer-events-auto"
                 onClick={handleWatchlistToggle}
                 title="Remove from Watch Later"
               >
@@ -134,7 +135,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
                   handleWatchClick();
                   router.push(watchUrl);
                 }}
-                className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center shadow-[0_0_15px_rgba(37,99,235,0.5)] cursor-pointer active:scale-90 transition-transform"
+                className="w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
               >
                 <FaPlay className="text-white text-[10px] ml-0.5" />
               </button>
@@ -143,20 +144,20 @@ const MovieCard: React.FC<MovieCardProps> = ({
 
           {isWatchLaterPage && latestAiredEp && (
             <div className="absolute bottom-3 right-3 md:right-3 max-md:right-13 z-20 pointer-events-none">
-              <span className="bg-green-600 text-white text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase shadow-md">
+              <span className="bg-green-600 text-white text-[11px] font-bold px-1.5 py-0.5 rounded uppercase">
                 {latestAiredEp}
               </span>
             </div>
           )}
 
           <div className="absolute top-3 left-3 flex items-center gap-1.5 z-20 pointer-events-none">
-            <span className="bg-blue-600 text-white text-[10px] font-black px-2 py-0.5 rounded tracking-wider uppercase">
+            <span className="bg-primary text-white text-[11px] font-bold px-1.5 py-0.5 rounded uppercase">
               {currentMediaType}
             </span>
             {!isWatchLaterPage && inWatchlist && (
               <span
                 title="Saved in Watch Later"
-                className="bg-black/70 backdrop-blur-md border border-white/15 text-blue-400 p-1 rounded"
+                className="bg-black/70 border border-foreground/15 text-blue-400 p-1 rounded"
               >
                 <Bookmark className="w-2.5 h-2.5 fill-blue-400" />
               </span>
@@ -164,8 +165,10 @@ const MovieCard: React.FC<MovieCardProps> = ({
           </div>
           {!isWatchLaterPage && isResumable && (
             <div className="absolute bottom-2.5 left-2.5 z-20 pointer-events-none">
-              <span className="bg-black/75 backdrop-blur-md border border-white/15 text-emerald-400 text-[9px] font-black px-1.5 py-0.5 rounded tracking-wider uppercase">
-                {currentMediaType === "tv" && historyItem?.season && historyItem?.episode
+              <span className="bg-black/75 text-emerald-400 text-[11px] font-bold px-1.5 py-0.5 rounded uppercase">
+                {currentMediaType === "tv" &&
+                historyItem?.season &&
+                historyItem?.episode
                   ? `S${historyItem.season} E${historyItem.episode}`
                   : currentMediaType === "anime" && historyItem?.episode
                     ? `EP ${historyItem.episode}`
@@ -174,36 +177,43 @@ const MovieCard: React.FC<MovieCardProps> = ({
             </div>
           )}
           {progressPercent > 0 && (
-            <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/15 z-20 pointer-events-none">
+            <div className="absolute bottom-0 left-0 right-0 h-1 bg-foreground/15 z-20 pointer-events-none">
               <div
-                className="h-full bg-blue-500"
+                className="h-full bg-primary"
                 style={{ width: `${progressPercent}%` }}
               />
+            </div>
+          )}
+          {titleInside && (
+            <div className="absolute inset-x-0 bottom-0 z-20 pointer-events-none bg-linear-to-t from-black/90 via-black/50 to-transparent px-3 pb-3 pt-12">
+              <h3 className="truncate text-sm md:text-base font-bold text-white leading-tight group-hover:text-primary transition-colors">
+                {movie.title || movie.name}
+              </h3>
             </div>
           )}
           <div className="absolute top-3 right-3 flex items-center z-20">
             {isWatchLaterPage ? (
               <>
                 {/* Desktop: Rating Badge */}
-                <div className="hidden md:flex bg-black/60 backdrop-blur-md border border-white/10 rounded-md px-2 py-1 items-center gap-1 pointer-events-none">
-                  <Star className="w-3 h-3 text-green-500 fill-green-500" />
-                  <span className="text-[10px] font-black text-green-500">
+                <div className="hidden md:flex bg-black/70 rounded px-1.5 py-0.5 items-center gap-1 pointer-events-none">
+                  <Star className="size-3 text-good fill-current" />
+                  <span className="text-[11px] font-bold text-good">
                     {rating}
                   </span>
                 </div>
                 {/* Mobile: Remove Button */}
                 <button
                   onClick={handleWatchlistToggle}
-                  className="flex md:hidden bg-red-500 backdrop-blur-md border border-white/15 rounded-md p-1.5 items-center justify-center cursor-pointer active:scale-90 transition-transform"
+                  className="flex md:hidden bg-red-500 border border-foreground/15 rounded-md p-1.5 items-center justify-center cursor-pointer active:scale-90 transition-transform"
                   title="Remove from Watch Later"
                 >
                   <BookmarkMinus className="w-3.5 h-3.5 text-white" />
                 </button>
               </>
             ) : (
-              <div className="bg-black/60 backdrop-blur-md border border-white/10 rounded-md px-2 py-1 flex items-center gap-1 pointer-events-none">
-                <Star className="w-3 h-3 text-green-500 fill-green-500" />
-                <span className="text-[10px] font-black text-green-500">
+              <div className="bg-black/70 rounded px-1.5 py-0.5 flex items-center gap-1 pointer-events-none">
+                <Star className="size-3 text-good fill-current" />
+                <span className="text-[11px] font-bold text-good">
                   {rating}
                 </span>
               </div>
@@ -211,51 +221,41 @@ const MovieCard: React.FC<MovieCardProps> = ({
           </div>
         </div>
 
-        {/* Rank Number Overlay - Moved outside overflow-hidden */}
-        {rank && (
-          <div
-            className={cn(
-              "absolute -top-5 -left-3 z-540 pointer-events-none drop-shadow-[0_0_15px_rgba(0,0,0,0.8)] transition-transform duration-300",
-              (isHovered || showHoverCard) &&
-                "scale-110 -translate-x-2 -translate-y-2",
-            )}
-          >
-            <span
-              className="text-7xl font-black text-transparent select-none leading-none inline-block transform"
-              style={{
-                WebkitTextStroke: "2.5px rgba(255, 255, 255, 0.8)",
-                filter: "drop-shadow(0 0 10px rgba(255,255,255,0.2))",
-              }}
-            >
-              {rank}
-            </span>
-          </div>
-        )}
-
         {/* Title and metadata block wrapped in its own Link */}
-        <Link
-          href={detailUrl}
-          className="flex flex-col gap-0.5 px-1 z-10 cursor-pointer"
-        >
-          <h3 className="text-sm font-bold text-white line-clamp-1 group-hover:text-blue-500 transition-colors">
-            {movie.title || movie.name}
-          </h3>
-          <p className="text-[11px] font-medium text-white/40 tracking-tight">
-            {releaseYear}
-          </p>
-        </Link>
+        {!titleInside && (
+          <Link
+            href={detailUrl}
+            className="flex flex-col gap-0.5 px-0.5 z-10 cursor-pointer"
+          >
+            <h3 className="text-sm font-semibold text-foreground line-clamp-1 group-hover:text-primary transition-colors">
+              {movie.title || movie.name}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {[
+                releaseYear,
+                currentMediaType === "tv"
+                  ? "Series"
+                  : currentMediaType === "anime"
+                    ? "Anime"
+                    : "Movie",
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </p>
+          </Link>
+        )}
       </div>
 
       {/* Hover Card Overlay */}
       {showHoverCard && (
         <div
-          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[350px] bg-card rounded-xl overflow-hidden shadow-[0_30px_60px_rgba(0,0,0,0.9)] z-550 animate-in zoom-in-95 duration-200 border border-white/10"
+          className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[340px] bg-popover text-popover-foreground rounded-xl overflow-hidden shadow-2xl z-550 animate-in zoom-in-95 duration-200 border border-border"
           style={{ transformOrigin: "center" }}
         >
           {/* Video Section */}
           <Link
             href={detailUrl}
-            className="relative aspect-video h-[200px] overflow-hidden flex items-center justify-center w-full bg-background"
+            className="dark relative aspect-video overflow-hidden flex items-center justify-center w-full bg-black"
           >
             {videoKey ? (
               <>
@@ -284,7 +284,7 @@ const MovieCard: React.FC<MovieCardProps> = ({
                     e.stopPropagation();
                     setIsMuted(!isMuted);
                   }}
-                  className="absolute bottom-4 right-4 z-30 p-2 bg-black/60 backdrop-blur-md rounded-full text-white hover:bg-white hover:text-black transition-all"
+                  className="absolute bottom-4 right-4 z-30 p-2 bg-black/60 rounded-full text-white hover:bg-foreground hover:text-background transition-all"
                 >
                   {isMuted ? (
                     <VolumeX className="w-4 h-4" />
@@ -302,11 +302,25 @@ const MovieCard: React.FC<MovieCardProps> = ({
                 className="object-cover"
               />
             )}
-            <div className="absolute inset-0 bg-linear-to-t from-card via-transparent to-transparent" />
           </Link>
 
           {/* Content Section */}
-          <div className="p-5 space-y-4">
+          <div className="p-4 flex flex-col gap-3">
+            <Link href={detailUrl} className="flex flex-col gap-1">
+              <h3 className="text-base font-black text-foreground leading-tight truncate">
+                {movie.title || movie.name}
+              </h3>
+              <div className="flex items-center gap-2 text-xs font-semibold text-muted-foreground">
+                <span className="flex items-center gap-1 text-good font-bold">
+                  <Star className="size-3 fill-current" />
+                  {rating}
+                </span>
+                {releaseYear && <span>{releaseYear}</span>}
+                <span className="uppercase border border-border rounded px-1.5 py-px">
+                  {currentMediaType === "tv" ? "Series" : currentMediaType}
+                </span>
+              </div>
+            </Link>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
                 {hasNoEpisodes ? (
@@ -339,7 +353,8 @@ const MovieCard: React.FC<MovieCardProps> = ({
                   size="icon-sm"
                   className={cn(
                     "size-9",
-                    inWatchlist && "bg-white text-black hover:bg-white/90",
+                    inWatchlist &&
+                      "bg-foreground text-background hover:bg-foreground/90",
                   )}
                   onClick={handleWatchlistToggle}
                 >
@@ -351,23 +366,6 @@ const MovieCard: React.FC<MovieCardProps> = ({
                 </Button>
               </div>
             </div>
-
-            <Link href={detailUrl}>
-              <div className="flex items-center gap-2 mb-2">
-                <span className="text-green-500 font-black text-xs uppercase tracking-wider">
-                  {rating} Rating
-                </span>
-                <span className="text-white/40 text-[10px] font-bold border border-white/10 px-1.5 py-0.5 rounded uppercase">
-                  {releaseYear}
-                </span>
-                <span className="uppercase text-[10px] border border-blue-500/50 font-black text-blue-500 px-1.5 py-0.5 rounded">
-                  {currentMediaType}
-                </span>
-              </div>
-              <h3 className="text-lg font-black text-white leading-tight truncate mb-2">
-                {movie.title || movie.name}
-              </h3>
-            </Link>
           </div>
         </div>
       )}

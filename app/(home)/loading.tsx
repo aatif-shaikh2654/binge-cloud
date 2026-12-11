@@ -12,7 +12,7 @@ export default function Loading() {
       <WatchHistorySkeleton />
       <SliderSkeleton title="Streaming Platforms" />
       <SliderSkeleton title="Trending" />
-      <SliderSkeleton title="Top 10 Movies" />
+      <SliderSkeleton title="Top 10 Movies" ranked />
     </div>
   );
 }

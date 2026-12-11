@@ -39,56 +39,57 @@ const UpNextOverlayCard: React.FC<Omit<UpNextOverlayProps, "visible">> = ({
   const progress = ((countdownSeconds - secondsLeft) / countdownSeconds) * 100;
 
   return (
-    <div className="fixed bottom-20 right-4 sm:right-6 z-150 w-[calc(100vw-2rem)] max-w-[300px] sm:max-w-none sm:w-[340px] bg-zinc-950/95 backdrop-blur-2xl border border-white/15 rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.85)] overflow-hidden animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <div className="p-4 space-y-3">
-        <div className="flex items-start justify-between gap-2">
-          <div className="space-y-0.5 min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-[0.2em] text-blue-400">
-              Up Next in {secondsLeft}s
+    <div
+      role="status"
+      className="dark fixed bottom-20 right-4 sm:right-6 z-150 w-[calc(100vw-2rem)] max-w-[340px] overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-300"
+    >
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex min-w-0 flex-col gap-1">
+            <p className="text-xs font-semibold text-muted-foreground">
+              Up next · playing in{" "}
+              <span className="tabular-nums text-foreground">{secondsLeft}s</span>
             </p>
-            <p className="text-sm font-black text-white tracking-tight truncate">
+            <p className="truncate text-base font-black tracking-tight text-foreground">
               {label}
             </p>
             {title && (
-              <p className="text-xs font-medium text-white/50 truncate">
-                {title}
-              </p>
+              <p className="truncate text-sm text-muted-foreground">{title}</p>
             )}
           </div>
           <button
+            type="button"
             onClick={onDismiss}
             aria-label="Cancel auto-play"
-            className="p-1.5 rounded-lg text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="size-4" />
           </button>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            variant="premiumBlue"
-            size="sm"
-            onClick={onPlayNow}
-            className="flex-1 h-9 gap-1.5 text-xs uppercase tracking-wider font-black"
-          >
-            <Play className="w-3.5 h-3.5 fill-current" />
-            Play Now
-          </Button>
+        <div className="flex items-center justify-end gap-2">
           <Button
             variant="glass"
-            size="sm"
             onClick={onDismiss}
-            className="h-9 px-3 text-xs font-bold"
+            className="h-10 px-4 text-sm"
           >
             Cancel
+          </Button>
+          <Button
+            variant="premium"
+            onClick={onPlayNow}
+            className="h-10 gap-1.5 px-4 text-sm"
+          >
+            <Play className="size-4 fill-current" />
+            Play now
           </Button>
         </div>
       </div>
 
       {/* Countdown progress bar */}
-      <div className="h-1 w-full bg-white/10">
+      <div className="h-1 w-full bg-muted">
         <div
-          className="h-full bg-blue-600 transition-all duration-1000 ease-linear"
+          className="h-full bg-primary transition-[width] duration-1000 ease-linear"
           style={{ width: `${Math.min(100, Math.max(0, progress))}%` }}
         />
       </div>

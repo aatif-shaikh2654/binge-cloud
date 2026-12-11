@@ -6,15 +6,19 @@ import {
   type AniListNextAiringEpisode,
   type AniListStreamingEpisode,
 } from "@/features/anime/types/anilist";
+import { getHistoryProgress } from "@/features/media/components/DetailHero";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/shared/components/ui/select";
+  EPISODE_CARD_CLASS,
+  EPISODE_GRID_CLASS,
+  EPISODE_SECTION_CLASS,
+  EPISODE_THUMB_CLASS,
+  EpisodeThumbOverlay,
+  NextEpisodeNotice,
+  SEASON_CHIP_ROW_CLASS,
+  seasonChipClass,
+} from "@/features/media/components/EpisodeSection";
 import { cn } from "@/shared/lib/utils";
-import { Calendar, Check, Play } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import React, { useState } from "react";
 
@@ -23,9 +27,12 @@ interface AnimeEpisodeSectionContentProps {
   totalEpisodes: number | null;
   streamingEpisodes: AniListStreamingEpisode[];
   nextAiringEpisode: AniListNextAiringEpisode | null;
+  /** Minutes per episode, shown in each card's meta line */
+  duration?: number | null;
 }
 
-const CHUNK_SIZE = 100;
+/** Episodes per range tab on the detail page (the watch page switcher uses its own size). */
+const CHUNK_SIZE = 50;
 
 export function parseEpisodeNumber(title: string | null): number | null {
   if (!title) return null;
@@ -58,30 +65,31 @@ export function resolveEpisodeCount(
   );
 }
 
+const formatAiringDate = (airingAt: number) => {
+  const date = new Date(airingAt * 1000);
+  return (
+    date.toLocaleString("en-US", {
+      weekday: "long",
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      timeZone: "Asia/Kolkata",
+    }) + " IST"
+  );
+};
+
 const AnimeEpisodeSectionContent: React.FC<AnimeEpisodeSectionContentProps> = ({
   animeId,
   totalEpisodes,
   streamingEpisodes,
   nextAiringEpisode,
+  duration,
 }) => {
   const { handleWatchClick } = useWatchNavigation();
   const { history } = useHistoryStore();
-
-  const formatAiringDate = (airingAt: number) => {
-    const date = new Date(airingAt * 1000);
-    return (
-      date.toLocaleString("en-US", {
-        weekday: "long",
-        year: "numeric",
-        month: "long",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        hour12: true,
-        timeZone: "Asia/Kolkata",
-      }) + " IST"
-    );
-  };
 
   const historyItem = history.find(
     (h) => h.id === animeId && h.media_type === "anime",
@@ -98,80 +106,81 @@ const AnimeEpisodeSectionContent: React.FC<AnimeEpisodeSectionContentProps> = ({
     : 0;
   const [activeChunk, setActiveChunk] = useState(initialChunk);
 
-  if (totalCount === 0) return null;
+  if (totalCount <= 0) {
+    return nextAiringEpisode ? (
+      <section className={EPISODE_SECTION_CLASS}>
+        <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground mb-4">
+          Episodes
+        </h2>
+        <NextEpisodeNotice>
+          Episode{" "}
+          <span className="font-semibold text-foreground">{nextAiringEpisode.episode}</span>{" "}
+          airs{" "}
+          <span className="font-semibold text-foreground">
+            {formatAiringDate(nextAiringEpisode.airingAt)}
+          </span>
+        </NextEpisodeNotice>
+      </section>
+    ) : null;
+  }
 
   const episodeMap = buildEpisodeMap(streamingEpisodes);
   const chunkCount = Math.ceil(totalCount / CHUNK_SIZE);
+  const safeChunk = Math.min(activeChunk, chunkCount - 1);
 
-  const chunkStart = activeChunk * CHUNK_SIZE + 1;
+  const chunkStart = safeChunk * CHUNK_SIZE + 1;
   const chunkEnd = Math.min(chunkStart + CHUNK_SIZE - 1, totalCount);
   const episodes = Array.from(
     { length: chunkEnd - chunkStart + 1 },
     (_, i) => chunkStart + i,
   );
+  const currentProgress = getHistoryProgress(historyItem);
 
   return (
-    <section className="ps-6! lg:ps-24! md:py-6 pb-6 relative z-10">
-      {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between pe-8! lg:pe-24! border-b border-white/5 pb-4 md:pb-6 mb-8 gap-4">
-        <div className="space-y-1 md:space-y-2">
-          <h3 className="text-[10px] md:text-xs font-black uppercase tracking-[0.4em] text-blue-500">
-            All Episodes
-          </h3>
-          <h2 className="text-2xl md:text-5xl font-black leading-[140%]! tracking-tighter">
-            Episodes
-            {totalCount > 0 && (
-              <span className="ml-3 text-base md:text-2xl font-black text-white/30">
-                {totalCount}
-              </span>
-            )}
-          </h2>
-          {nextAiringEpisode && (
-            <div className="flex lg:mt-2 items-center leading-[150%]! gap-2.5 px-4 py-2.5 rounded-[10px] border border-blue-500/20 bg-blue-500/5 text-xs md:text-sm font-semibold text-blue-400 mt-2.5 w-fit">
-              <Calendar className="w-4 h-4 text-blue-400 shrink-0 animate-pulse" />
-              <span>
-                Next episode (Ep {nextAiringEpisode.episode}) airing{" "}
-                <span className="text-white font-bold">
-                  {formatAiringDate(nextAiringEpisode.airingAt)}
-                </span>
-              </span>
-            </div>
-          )}
-        </div>
-
-        {chunkCount > 1 && (
-          <Select
-            value={String(activeChunk)}
-            onValueChange={(v) => setActiveChunk(Number(v))}
-          >
-            <SelectTrigger className="w-[160px] bg-zinc-900 border-white/10 text-white font-black uppercase tracking-[0.15em] text-[10px] h-10 rounded-full px-5 hover:bg-zinc-800 transition-all shadow-lg">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent
-              className="bg-zinc-950 border-white/10 shadow-2xl rounded-xl p-1"
-              side="bottom"
-              align="end"
-            >
-              {Array.from({ length: chunkCount }, (_, i) => {
-                const start = i * CHUNK_SIZE + 1;
-                const end = Math.min(start + CHUNK_SIZE - 1, totalCount);
-                return (
-                  <SelectItem
-                    key={i}
-                    value={String(i)}
-                    className="text-[10px] font-black uppercase tracking-widest data-highlighted:bg-white data-highlighted:text-black! data-highlighted:**:text-black! py-3 px-6 transition-all duration-300 rounded-lg cursor-pointer"
-                  >
-                    {start}–{end}
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
-        )}
+    <section className={EPISODE_SECTION_CLASS}>
+      <div className="flex items-end justify-between gap-4 mb-4">
+        <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground">
+          Episodes
+        </h2>
+        <span className="text-sm font-semibold text-muted-foreground shrink-0">
+          {totalCount} {totalCount === 1 ? "episode" : "episodes"}
+        </span>
       </div>
 
-      {/* Episode grid */}
-      <div className="pe-8! lg:pe-24! grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+      {/* Episode range tabs */}
+      {chunkCount > 1 && (
+        <div role="tablist" aria-label="Episode ranges" className={SEASON_CHIP_ROW_CLASS}>
+          {Array.from({ length: chunkCount }, (_, i) => {
+            const start = i * CHUNK_SIZE + 1;
+            const end = Math.min(start + CHUNK_SIZE - 1, totalCount);
+            return (
+              <button
+                key={i}
+                type="button"
+                role="tab"
+                aria-selected={safeChunk === i}
+                onClick={() => setActiveChunk(i)}
+                className={seasonChipClass(safeChunk === i)}
+              >
+                {start}–{end}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {nextAiringEpisode && (
+        <NextEpisodeNotice>
+          Episode{" "}
+          <span className="font-semibold text-foreground">{nextAiringEpisode.episode}</span>{" "}
+          airs{" "}
+          <span className="font-semibold text-foreground">
+            {formatAiringDate(nextAiringEpisode.airingAt)}
+          </span>
+        </NextEpisodeNotice>
+      )}
+
+      <div className={EPISODE_GRID_CLASS}>
         {episodes.map((epNum) => {
           const epData = episodeMap.get(epNum);
           const rawTitle = epData?.title ?? null;
@@ -181,53 +190,52 @@ const AnimeEpisodeSectionContent: React.FC<AnimeEpisodeSectionContentProps> = ({
 
           const isCurrentlyWatching = historyItem?.episode === epNum;
           const isWatched = isEpisodeWatched(historyItem, epNum);
+          const progress = isWatched ? 100 : isCurrentlyWatching ? currentProgress : 0;
 
           return (
             <Link
               key={epNum}
               href={`/anime/watch?id=${animeId}&ep=${epNum}`}
               onClick={handleWatchClick}
-              className={cn(
-                "group flex flex-col gap-2 p-3.5 rounded-[10px] border transition-all duration-300 active:scale-95",
-                isCurrentlyWatching
-                  ? "bg-blue-600 border-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.2)]"
-                  : "bg-zinc-900/40 border-white/10 hover:bg-zinc-900 hover:border-blue-500/40",
-              )}
+              className={EPISODE_CARD_CLASS}
             >
-              <div className="flex items-center justify-between">
-                <span
-                  className={cn(
-                    "text-[10px] font-black uppercase tracking-widest transition-colors flex items-center gap-1.5",
-                    isCurrentlyWatching
-                      ? "text-white"
-                      : isWatched
-                        ? "text-emerald-400"
-                        : "text-white/60 group-hover:text-blue-400",
-                  )}
-                >
-                  EP {epNum}
-                  {isWatched && !isCurrentlyWatching && (
-                    <Check className="w-3 h-3 text-emerald-400 stroke-[3]" />
-                  )}
-                </span>
-                <Play
-                  className={cn(
-                    "w-3 h-3 transition-all fill-current",
-                    isCurrentlyWatching
-                      ? "text-white opacity-100"
-                      : "text-white/20 group-hover:text-blue-400 opacity-0 group-hover:opacity-100",
-                  )}
+              <div className={cn(EPISODE_THUMB_CLASS, isCurrentlyWatching && "ring-2")}>
+                {epData?.thumbnail ? (
+                  <Image
+                    src={epData.thumbnail}
+                    alt=""
+                    fill
+                    sizes="(max-width: 640px) 144px, (max-width: 1024px) 50vw, (max-width: 1536px) 33vw, 25vw"
+                    className="object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                  />
+                ) : (
+                  <span className="absolute inset-0 flex items-center justify-center text-3xl sm:text-5xl font-black text-muted-foreground tabular-nums">
+                    {epNum}
+                  </span>
+                )}
+                <EpisodeThumbOverlay
+                  label={`E${epNum}`}
+                  isCurrent={isCurrentlyWatching}
+                  isWatched={isWatched}
+                  progress={progress}
                 />
               </div>
-              {cleanTitle ? (
-                <p className="text-xs font-bold text-white line-clamp-2 leading-tight group-hover:text-white transition-colors">
-                  {cleanTitle}
+
+              <div className="flex-1 min-w-0 px-0.5">
+                <h3
+                  className={cn(
+                    "text-sm font-semibold line-clamp-2 sm:line-clamp-1 transition-colors group-hover:text-primary",
+                    isCurrentlyWatching ? "text-primary" : "text-foreground",
+                  )}
+                >
+                  {cleanTitle ?? `Episode ${epNum}`}
+                </h3>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  E{epNum}
+                  {duration ? ` · ${duration}m` : ""}
+                  {isCurrentlyWatching && !isWatched ? " · In progress" : ""}
                 </p>
-              ) : (
-                <p className="text-sm font-bold text-white/80 group-hover:text-white transition-colors">
-                  Episode {epNum}
-                </p>
-              )}
+              </div>
             </Link>
           );
         })}

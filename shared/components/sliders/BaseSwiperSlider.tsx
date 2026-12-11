@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import { Swiper } from "swiper/react";
 import { FreeMode, Navigation, Mousewheel } from "swiper/modules";
-import { ChevronLeft, ChevronRight, MoveRight } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/shared/lib/utils";
 import { useSwiperPosition } from "@/shared/hooks/useSwiperPosition";
@@ -45,11 +45,10 @@ const BaseSwiperSlider: React.FC<BaseSwiperSliderProps> = ({
   subtitle,
   titlePulse = false,
   seeAllHref,
-  seeAllText = "See All",
+  seeAllText = "See all",
   className,
   containerClassName,
   headerClassName,
-  navigationSize = "sm",
   spaceBetween = 16,
   slidesPerView = 2.2,
   breakpoints = DEFAULT_BREAKPOINTS,
@@ -65,71 +64,57 @@ const BaseSwiperSlider: React.FC<BaseSwiperSliderProps> = ({
   return (
     <section
       className={cn(
-        "ps-6! lg:ps-20! md:py-6 pb-6 relative z-10 hover:z-50 transition-all duration-300 overflow-hidden",
+        "ps-6! lg:ps-20! py-4 md:py-6 relative z-10 hover:z-50 transition-all duration-300 overflow-hidden",
         className
       )}
     >
       {/* Section Header */}
       <div
         className={cn(
-          "flex justify-between pe-8! lg:pe-20!",
-          isDetailStyle ? "items-end mb-8 border-b border-white/5 pb-4 md:pb-6" : "items-center mb-8",
-          headerClassName
+          "flex items-end justify-between gap-4 mb-4 pe-6! lg:pe-20!",
+          headerClassName,
         )}
       >
-        {isDetailStyle ? (
-          <div className="space-y-1 md:space-y-2">
-            <h3 className="text-[10px] md:text-xs font-black uppercase tracking-[0.4em] text-blue-500">
+        <div className="flex flex-col gap-1 min-w-0">
+          {isDetailStyle && (
+            <span className="text-xs font-semibold text-muted-foreground">
               {subtitle}
-            </h3>
-            <h2 className="text-2xl md:text-5xl font-black tracking-tighter text-white">
-              {title}
-            </h2>
-          </div>
-        ) : (
-          <div className="flex items-center gap-4">
-            <div className="w-1.5 h-8 bg-blue-600 rounded-full shadow-[0_0_15px_rgba(37,99,235,0.5)]" />
-            <h2 className="text-2xl font-black tracking-tight text-white flex items-center gap-3">
-              {title}
-              {titlePulse && (
-                <span className="w-2 h-2 bg-blue-500 rounded-full animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
-              )}
-            </h2>
-          </div>
-        )}
+            </span>
+          )}
+          <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground flex items-center gap-2.5 truncate">
+            {title}
+            {titlePulse && (
+              <span className="size-2 rounded-full bg-primary shrink-0" aria-hidden />
+            )}
+          </h2>
+        </div>
 
-        <div className="flex items-center gap-6">
+        <div className="flex items-center gap-4 shrink-0">
           {seeAllHref && (
             <Link
               href={seeAllHref}
-              className="flex items-center gap-2 text-white/40 hover:text-white transition-colors group"
+              className="flex items-center gap-1 text-sm font-semibold text-muted-foreground hover:text-foreground transition-colors"
             >
-              <span className="text-xs font-black uppercase tracking-widest">
-                {seeAllText}
-              </span>
-              <MoveRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
+              {seeAllText}
+              <ChevronRight className="size-4" />
             </Link>
           )}
 
           {/* Navigation Buttons */}
-          <div className="hidden md:flex items-center gap-2">
+          <div className="hidden md:flex items-center gap-1.5">
             <button
               ref={setPrevEl}
-              className={cn(
-                "rounded-full border border-white/10 flex items-center justify-center hover:bg-white/10 hover:border-white/20 transition-all active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer",
-                navigationSize === "lg" ? "w-12 h-12" : "w-10 h-10"
-              )}
+              aria-label="Previous"
+              className="size-9 rounded-lg bg-muted text-foreground flex items-center justify-center hover:bg-foreground/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
-              <ChevronLeft className={cn("text-white", navigationSize === "lg" ? "w-6 h-6" : "w-5 h-5")} />
+              <ChevronLeft className="size-5" />
             </button>
             <button
               ref={setNextEl}
-              className={cn(
-                "rounded-full border border-white/10 flex items-center justify-center hover:bg-white/10 hover:border-white/20 transition-all active:scale-90 disabled:opacity-30 disabled:cursor-not-allowed cursor-pointer",
-                navigationSize === "lg" ? "w-12 h-12" : "w-10 h-10"
-              )}
+              aria-label="Next"
+              className="size-9 rounded-lg bg-muted text-foreground flex items-center justify-center hover:bg-foreground/10 transition-colors disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
             >
-              <ChevronRight className={cn("text-white", navigationSize === "lg" ? "w-6 h-6" : "w-5 h-5")} />
+              <ChevronRight className="size-5" />
             </button>
           </div>
         </div>

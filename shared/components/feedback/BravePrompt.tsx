@@ -42,45 +42,63 @@ const BravePrompt = () => {
   return (
     <div
       className={cn(
-        "fixed bottom-6 left-6 z-300 max-w-[320px] w-full transition-all duration-1000 ease-[cubic-bezier(0.23,1,0.32,1)]",
+        "fixed bottom-20 lg:bottom-6 left-4 sm:left-6 z-300 w-[calc(100vw-2rem)] max-w-[360px] transition-all duration-500 ease-out",
         isVisible
           ? "translate-y-0 opacity-100"
-          : "translate-y-12 opacity-0 pointer-events-none",
+          : "translate-y-6 opacity-0 pointer-events-none",
       )}
     >
-      <div className="relative overflow-hidden rounded-xl bg-zinc-950/90 backdrop-blur-2xl border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.5)] p-4 flex items-center gap-4 group">
-        {/* Background Glow */}
-        <div className="absolute -top-10 -right-10 w-24 h-24 bg-blue-500/10 blur-2xl rounded-full pointer-events-none" />
-
-        {/* Logo container */}
-        <div className="relative shrink-0 w-14 h-14 bg-white rounded-md p-2.5 shadow-xl transition-transform duration-500 group-hover:scale-110">
-          <Image
-            src="/brave-logo.png"
-            alt="Brave Logo"
-            width={40}
-            height={40}
-            className="object-contain"
-          />
+      <div
+        role="dialog"
+        aria-labelledby="brave-prompt-title"
+        className="flex flex-col gap-4 rounded-xl border border-border bg-popover p-4 text-popover-foreground shadow-2xl"
+      >
+        <div className="flex items-start gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border bg-white p-2">
+            <Image
+              src="/brave-logo.png"
+              alt=""
+              width={28}
+              height={28}
+              className="object-contain"
+            />
+          </span>
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h4 id="brave-prompt-title" className="text-sm font-bold text-foreground">
+              Watching works best in Brave
+            </h4>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              Its built-in blocker stops pop-up ads and redirects from video
+              servers.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleDismiss}
+            aria-label="Dismiss"
+            className="-mt-1 -mr-1 flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+          >
+            <X className="size-4" />
+          </button>
         </div>
-
-        {/* Content */}
-        <div className="flex-1 min-w-0">
-          <h4 className="text-[13px] font-black text-white uppercase tracking-wider mb-0.5">
-            Switch to Brave
-          </h4>
-          <p className="text-[11px] font-bold text-white/50 leading-relaxed line-clamp-2">
-            Better experience with built-in ad blocking & redirection
-            protection.
-          </p>
+        <div className="flex items-center justify-end gap-2">
+          <button
+            type="button"
+            onClick={handleDismiss}
+            className="h-9 rounded-lg bg-muted px-3 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/10 cursor-pointer"
+          >
+            Not now
+          </button>
+          <a
+            href="https://brave.com/download/"
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={handleDismiss}
+            className="inline-flex h-9 items-center rounded-lg bg-primary px-3 text-sm font-bold text-white transition-colors hover:bg-blue-700"
+          >
+            Get Brave
+          </a>
         </div>
-
-        {/* Close button */}
-        <button
-          onClick={handleDismiss}
-          className="absolute top-2 right-2 p-1 rounded-lg text-white/20 hover:text-white hover:bg-white/5 transition-all"
-        >
-          <X className="w-3.5 h-3.5" />
-        </button>
       </div>
     </div>
   );

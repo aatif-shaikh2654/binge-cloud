@@ -156,7 +156,7 @@ export default async function Home() {
         <MediaSlider title="Trending" movies={movies} />
       </Suspense>
 
-      <Suspense fallback={<SliderSkeleton title="Top 10 Movies" />}>
+      <Suspense fallback={<SliderSkeleton title="Top 10 Movies" ranked />}>
         <Top10MoviesWrapper />
       </Suspense>
 
@@ -172,7 +172,7 @@ export default async function Home() {
         <BollywoodMoviesWrapper />
       </Suspense>
 
-      <Suspense fallback={<SliderSkeleton title="Top 10 Series" />}>
+      <Suspense fallback={<SliderSkeleton title="Top 10 Series" ranked />}>
         <Top10SeriesWrapper />
       </Suspense>
     </div>

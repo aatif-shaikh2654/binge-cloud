@@ -16,17 +16,14 @@ const PageHeader = ({
 }: PageHeaderProps) => {
   return (
     <div className={cn("px-6 lg:px-20", className)}>
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4 mb-2">
-          <div className="w-1.5 h-8 bg-blue-600 rounded-full shadow-[0_0_15px_rgba(37,99,235,0.5)] shrink-0" />
-          <h1 className="md:text-3xl text-xl font-black tracking-tight text-white">
-            {title}
-          </h1>
-        </div>
+      <div className="flex items-end justify-between gap-4">
+        <h1 className="text-2xl md:text-4xl font-black tracking-tight text-foreground">
+          {title}
+        </h1>
         {children && <div className="shrink-0">{children}</div>}
       </div>
       {description && (
-        <p className="text-white/40 text-xs md:text-sm font-medium max-w-3xl tracking-tight leading-relaxed">
+        <p className="mt-2 text-sm md:text-base text-muted-foreground font-medium max-w-3xl leading-relaxed">
           {description}
         </p>
       )}

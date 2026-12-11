@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/shared/lib/utils";
 import { ChevronDown, ChevronUp } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
@@ -33,53 +34,48 @@ export default function PersonBio({
   }, [isBioExpanded, biographyParagraphs]);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2 text-left">
-        <h1 className="text-4xl md:text-6xl lg:text-7xl leading-[130%]! font-black tracking-tighter bg-linear-to-r from-white via-white/90 to-white/50 bg-clip-text text-transparent">
-          {name}
-        </h1>
-      </div>
-
-      <div className="border-t border-white/10 pt-6 space-y-4">
-        <h2 className="text-xl font-extrabold tracking-tight">Biography</h2>
-        {biographyParagraphs.length > 0 ? (
-          <div className="space-y-4">
-            <div
-              ref={bioRef}
-              className={`text-white/70 text-sm md:text-base leading-relaxed space-y-4 font-medium transition-all duration-500 ${
-                !isBioExpanded
-                  ? "line-clamp-5 overflow-hidden"
-                  : "max-h-[5000px]"
-              }`}
-            >
-              {biographyParagraphs.map((p, idx) => (
-                <p key={idx}>{p}</p>
-              ))}
-            </div>
-
-            {needsReadMore && (
-              <button
-                onClick={() => setIsBioExpanded(!isBioExpanded)}
-                className="flex items-center gap-1.5 text-blue-500 hover:text-blue-400 font-extrabold text-sm transition-colors cursor-pointer"
-              >
-                {isBioExpanded ? (
-                  <>
-                    Show Less <ChevronUp className="w-4 h-4" />
-                  </>
-                ) : (
-                  <>
-                    Read Full Biography <ChevronDown className="w-4 h-4" />
-                  </>
-                )}
-              </button>
+    <section className="flex flex-col gap-4 max-w-4xl">
+      <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground">
+        Biography
+      </h2>
+      {biographyParagraphs.length > 0 ? (
+        <div className="flex flex-col items-start gap-3">
+          <div
+            ref={bioRef}
+            className={cn(
+              "text-sm md:text-base text-muted-foreground font-medium leading-relaxed space-y-4",
+              !isBioExpanded && "line-clamp-5 overflow-hidden",
             )}
+          >
+            {biographyParagraphs.map((p, idx) => (
+              <p key={idx}>{p}</p>
+            ))}
           </div>
-        ) : (
-          <p className="text-white/40 italic text-sm">
-            We don&apos;t have a biography for {name} yet.
-          </p>
-        )}
-      </div>
-    </div>
+
+          {needsReadMore && (
+            <button
+              type="button"
+              onClick={() => setIsBioExpanded(!isBioExpanded)}
+              aria-expanded={isBioExpanded}
+              className="h-9 px-3 -ml-3 rounded-lg inline-flex items-center gap-1.5 text-sm font-semibold text-foreground hover:bg-muted transition-colors cursor-pointer"
+            >
+              {isBioExpanded ? (
+                <>
+                  Show less <ChevronUp className="size-4" />
+                </>
+              ) : (
+                <>
+                  Read more <ChevronDown className="size-4" />
+                </>
+              )}
+            </button>
+          )}
+        </div>
+      ) : (
+        <p className="text-sm md:text-base text-muted-foreground">
+          We don&apos;t have a biography for {name} yet.
+        </p>
+      )}
+    </section>
   );
 }

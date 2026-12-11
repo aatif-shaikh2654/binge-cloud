@@ -430,7 +430,7 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
     "Anime";
 
   return (
-    <div className="relative w-full h-full">
+    <div className="relative w-full h-full bg-black">
       {/* Loader overlay */}
       {!isVideoLoaded && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-background">
@@ -440,13 +440,13 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
               alt="Backdrop"
               fill
               sizes="100vw"
-              className="object-cover opacity-20 blur-sm scale-110"
+              className="object-cover opacity-20"
               priority
             />
           )}
           <div className="relative z-20 flex flex-col items-center gap-4">
-            <Loader2 className="w-12 h-12 text-blue-600 animate-spin" />
-            <p className="text-white/60 font-medium animate-pulse">
+            <Loader2 className="size-10 text-primary animate-spin" />
+            <p className="text-sm text-muted-foreground font-medium">
               Initializing {currentServer.name} ({currentServer.lang.toUpperCase()})...
             </p>
           </div>

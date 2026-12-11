@@ -219,31 +219,49 @@ const ZoomableImage: React.FC<ZoomableImageProps> = ({
 
   const modalContent = isOpen ? (
     <div
-      className="fixed inset-0 z-99999 bg-black/95 flex items-center justify-center animate-in fade-in zoom-in duration-200 touch-none"
+      role="dialog"
+      aria-modal="true"
+      aria-label={alt}
+      className="dark fixed inset-0 z-99999 bg-black/95 flex items-center justify-center animate-in fade-in duration-200 touch-none"
       onClick={handleClose}
       onWheel={handleWheel}
     >
-      <div className="absolute top-6 right-6 flex items-center gap-3 z-50">
+      <div
+        className="absolute top-4 right-4 sm:top-6 sm:right-6 z-50 flex items-center gap-1 rounded-xl border border-border bg-popover p-1 text-popover-foreground shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
+      >
         <button
-          onClick={handleZoomIn}
-          className="p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors"
-          title="Zoom In"
-        >
-          <ZoomIn className="w-5 h-5" />
-        </button>
-        <button
+          type="button"
           onClick={handleZoomOut}
-          className="p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors"
-          title="Zoom Out"
+          disabled={scale <= 1}
+          className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+          aria-label="Zoom out"
+          title="Zoom out"
         >
-          <ZoomOut className="w-5 h-5" />
+          <ZoomOut className="size-5" />
         </button>
+        <span className="w-12 text-center text-sm font-semibold tabular-nums text-foreground">
+          {Math.round(scale * 100)}%
+        </span>
         <button
+          type="button"
+          onClick={handleZoomIn}
+          disabled={scale >= 4}
+          className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+          aria-label="Zoom in"
+          title="Zoom in"
+        >
+          <ZoomIn className="size-5" />
+        </button>
+        <span className="mx-1 h-6 w-px bg-border" aria-hidden />
+        <button
+          type="button"
           onClick={handleClose}
-          className="p-3 bg-white/10 hover:bg-white/20 rounded-full text-white transition-colors ml-4"
+          className="flex size-10 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-40 cursor-pointer"
+          aria-label="Close"
           title="Close"
         >
-          <X className="w-5 h-5" />
+          <X className="size-5" />
         </button>
       </div>
 

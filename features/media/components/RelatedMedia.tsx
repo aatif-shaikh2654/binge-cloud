@@ -6,6 +6,7 @@ import MediaSlider from "@/features/media/components/MediaSlider";
 import SliderSkeleton from "@/shared/components/sliders/SliderSkeleton";
 import { useQuery } from "@tanstack/react-query";
 import React from "react";
+import { DETAIL_ROW_CLASS } from "./DetailHero";
 
 interface RelatedMediaProps {
   id: string | number;
@@ -20,28 +21,22 @@ const RelatedMedia: React.FC<RelatedMediaProps> = ({ id, tmdbType }) => {
   });
 
   const movies = data?.results || [];
+  const title = "More like this";
 
   if (isLoading) {
-    return (
-      <div className="mt-12 md:mt-24">
-        <SliderSkeleton
-          title={`Related ${tmdbType === "movie" ? "Movies" : "Series"}`}
-        />
-      </div>
-    );
+    return <SliderSkeleton title={title} className={DETAIL_ROW_CLASS} />;
   }
 
   if (movies.length === 0) return null;
 
   return (
-    <div className="mt-12 md:mt-24">
-      <MediaSlider
-        movies={movies}
-        title={`Related ${tmdbType === "movie" ? "Movies" : "Series"}`}
-        media_type={tmdbType}
-        seeAllHref={`/${tmdbType}?related_to=${id}`}
-      />
-    </div>
+    <MediaSlider
+      movies={movies}
+      title={title}
+      media_type={tmdbType}
+      seeAllHref={`/${tmdbType}?related_to=${id}`}
+      className={DETAIL_ROW_CLASS}
+    />
   );
 };
 

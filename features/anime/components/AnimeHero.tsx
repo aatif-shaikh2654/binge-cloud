@@ -5,9 +5,8 @@ import { TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
 import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
 import { useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { type AniListMedia } from "@/features/anime/types/anilist";
-import { buttonVariants } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
-import { Calendar, Play, Star } from "lucide-react";
+import { Play, Star } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -52,10 +51,11 @@ const AnimeHero: React.FC<AnimeHeroProps> = ({ anime }) => {
   if (displayAnime.length === 0) return null;
 
   return (
-    <section className="relative w-full h-[85vh] lg:h-screen overflow-hidden group bg-background">
+    <section className="relative -mt-16 w-full h-[calc(82vh+4rem)] min-h-[664px] lg:min-h-[584px] lg:h-screen lg:max-h-[924px] overflow-hidden bg-background">
       <Swiper
         modules={[Autoplay, EffectFade]}
         effect="fade"
+        fadeEffect={{ crossFade: true }}
         speed={800}
         autoplay={{ delay: 8000, disableOnInteraction: false }}
         onSwiper={setSwiperInstance}
@@ -74,6 +74,8 @@ const AnimeHero: React.FC<AnimeHeroProps> = ({ anime }) => {
             item.bannerImage ||
             item.coverImage.extraLarge ||
             item.coverImage.large;
+          // Portrait cover for the mobile card
+          const cover = item.coverImage.extraLarge || item.coverImage.large;
           const format = item.format
             ? (FORMAT_LABEL[item.format] ?? item.format)
             : null;
@@ -98,139 +100,193 @@ const AnimeHero: React.FC<AnimeHeroProps> = ({ anime }) => {
 
           const resumeText = isResumable
             ? `Resume Ep ${historyItem.episode}`
-            : "Watch Now";
+            : "Play";
 
           return (
-            <SwiperSlide key={item.id} className="relative w-full h-full">
-              <div className="relative w-full h-full">
-                {bgImage && (
+            <SwiperSlide key={item.id} className="relative w-full h-full bg-background">
+              {/* Mobile: full-bleed cover with the details over its lower half */}
+              <div className="absolute inset-0 lg:hidden">
+                {cover && (
                   <Image
-                    src={bgImage}
-                    alt={title}
+                    src={cover}
+                    alt=""
                     fill
                     sizes="100vw"
                     className="object-cover object-top"
-                    priority
+                    priority={index === 0}
                   />
                 )}
-                <div className="absolute inset-0 bg-linear-to-r from-background via-background/70 to-transparent" />
-                <div className="absolute inset-0 bg-linear-to-t from-background via-transparent to-transparent" />
-
-                <div className="absolute inset-0 flex flex-col justify-center px-6 lg:px-20 max-w-4xl z-10">
-                  {/* Spotlight Rank */}
-                  <div className="flex items-center gap-1.5 mb-2 animate-in fade-in slide-in-from-left-4 duration-1000 delay-300">
-                    <span className="text-primary font-black text-xs lg:text-sm uppercase tracking-[0.2em]">
-                      # {index + 1} Spotlight
+                <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-background/60 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-background from-15% via-background/70 to-transparent" />
+              </div>
+              <div className="relative z-10 h-full flex flex-col justify-end gap-3 px-5 pb-14 lg:hidden">
+                <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-foreground/80">
+                  <span className="bg-primary text-white px-1.5 py-0.5 rounded font-black">
+                    #{index + 1}
+                  </span>
+                  Spotlight
+                  {status && (
+                    <span
+                      className={cn(
+                        "ml-auto px-1.5 py-0.5 rounded border font-black",
+                        item.status === "RELEASING"
+                          ? "border-good/40 text-good"
+                          : "border-foreground/20",
+                      )}
+                    >
+                      {status}
                     </span>
-                  </div>
-
-                  {/* Title and Logo */}
-                  <div className="mb-4 flex flex-col gap-4">
-                    {item.logo_path && (
-                      <div className="relative w-[200px] lg:w-[320px] aspect-3/1">
-                        <Image
-                          src={`${TMDB_IMAGE_BASE_URL}/original${item.logo_path}`}
-                          alt={title}
-                          fill
-                          sizes="(max-width: 768px) 200px, 320px"
-                          className="object-contain object-left drop-shadow-2xl"
-                        />
-                      </div>
-                    )}
-                    <h1 className="text-3xl lg:text-5xl font-black text-white tracking-tight drop-shadow-lg line-clamp-1 leading-[130%]">
-                      {title}
-                    </h1>
-                  </div>
-
-                  {/* Meta row */}
-                  <div className="flex flex-wrap items-center gap-3 lg:gap-5 mb-2">
-                    {item.averageScore != null && (
-                      <div className="flex items-center gap-2">
-                        <Star className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-                        <span className="text-sm lg:text-base font-black text-yellow-400 tracking-tight">
-                          {(item.averageScore / 10).toFixed(1)}
-                        </span>
-                      </div>
-                    )}
-                    {item.seasonYear && (
-                      <div className="flex items-center gap-2 text-white/80">
-                        <Calendar className="w-3.5 h-3.5 text-white/40" />
-                        <span className="text-xs lg:text-sm font-bold tracking-tight">
-                          {item.seasonYear}
-                        </span>
-                      </div>
-                    )}
-                    <div className="flex items-center gap-2">
-                      {format && (
-                        <span className="uppercase text-[9px] lg:text-[10px] border border-white/10 font-bold text-white/40 px-1.5 py-0.5 rounded tracking-wide">
-                          {format}
-                        </span>
-                      )}
-                      {status && (
-                        <span
-                          className={cn(
-                            "uppercase text-[9px] lg:text-[10px] border px-1.5 py-0.5 rounded tracking-wide font-black",
-                            item.status === "RELEASING"
-                              ? "border-green-500/30 text-green-400 bg-green-500/5"
-                              : "border-white/10 text-white/40",
-                          )}
-                        >
-                          {status}
-                        </span>
-                      )}
-                      {item.genres.slice(0, 2).map((g) => {
-                        const genreSlug = g.toLowerCase().replace(/\s+/g, "-");
-                        return (
-                          <GenreBadge
-                            key={g}
-                            name={g}
-                            href={`/anime/${genreSlug}`}
-                          />
-                        );
-                      })}
-                    </div>
-                  </div>
-
-                  {/* Description */}
-                  {cleanDescription && (
-                    <p className="text-white/80 text-xs lg:text-[15px] mb-6 line-clamp-3 max-w-xl font-medium leading-relaxed drop-shadow-md">
-                      {cleanDescription}
-                    </p>
                   )}
+                </div>
 
-                  <div className="flex items-center gap-3">
-                    <Link
-                      onClick={handleWatchClick}
-                      href={watchUrl}
+                <h2 className="text-4xl font-black tracking-tight text-foreground leading-[0.95] line-clamp-2">
+                  {title}
+                </h2>
+
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs font-semibold text-foreground/80">
+                  {item.averageScore != null && (
+                    <span className="flex items-center gap-1 text-good font-black">
+                      <Star className="size-3.5 fill-current" />
+                      {(item.averageScore / 10).toFixed(1)}
+                    </span>
+                  )}
+                  {[item.seasonYear, format, ...item.genres.slice(0, 2)]
+                    .filter(Boolean)
+                    .map((label, i) => (
+                      <React.Fragment key={`${label}-${i}`}>
+                        {(i > 0 || item.averageScore != null) && <span className="size-1 rounded-full bg-foreground/40" />}
+                        <span>{label}</span>
+                      </React.Fragment>
+                    ))}
+                </div>
+
+                <div className="flex items-center gap-3 pt-2">
+                  <Link
+                    onClick={handleWatchClick}
+                    href={watchUrl}
+                    className="h-11 px-7 rounded-full bg-primary text-white font-bold text-[15px] flex items-center gap-2.5 shadow-lg shadow-primary/30 active:scale-[0.97] transition-transform"
+                  >
+                    {isResumable ? (
+                      <Play className="size-4 fill-current" />
+                    ) : (
+                      <FaPlay className="size-3.5" />
+                    )}
+                    <span className="truncate">{resumeText}</span>
+                  </Link>
+                  <Link
+                    href={`/anime/detail?id=${item.id}`}
+                    aria-label="More info"
+                    className="size-11 shrink-0 rounded-full ring-1 ring-foreground/15 flex items-center justify-center backdrop-blur-md active:scale-95 transition-transform bg-foreground/10 text-foreground"
+                  >
+                    <FiAlertCircle className="size-5" />
+                  </Link>
+                </div>
+              </div>
+
+              {/* Artwork: right side on desktop */}
+              <div className="absolute inset-y-0 right-0 hidden lg:block lg:w-[72%] lg:[mask-image:linear-gradient(to_right,transparent_0%,rgb(0_0_0/0.15)_12%,rgb(0_0_0/0.45)_25%,rgb(0_0_0/0.8)_38%,black_50%)]">
+                {bgImage && (
+                  <Image
+                    src={bgImage}
+                    alt=""
+                    fill
+                    sizes="(max-width: 1024px) 100vw, 72vw"
+                    className="object-cover object-top"
+                    priority={index === 0}
+                  />
+                )}
+                <div className="absolute inset-0 bg-linear-to-t from-background via-background/60 to-transparent lg:via-transparent" />
+                {/* Soft fade at the top so the see-through header stays readable */}
+                <div className="absolute inset-x-0 top-0 h-32 bg-linear-to-b from-background/60 to-transparent" />
+              </div>
+
+              {/* Info panel (desktop) */}
+              <div className="relative z-10 h-full hidden lg:flex flex-col justify-center gap-4 px-20 max-w-2xl">
+                <div className="flex items-center gap-2.5 text-xs font-bold">
+                  <span className="bg-primary text-white px-2 py-0.5 rounded font-black tracking-wide">
+                    #{index + 1}
+                  </span>
+                  <span className="text-foreground/80">Spotlight</span>
+                </div>
+
+                <div className="flex flex-col gap-3">
+                  {item.logo_path && (
+                    <div className="relative w-[200px] lg:w-[320px] aspect-3/1 hidden dark:block">
+                      <Image
+                        src={`${TMDB_IMAGE_BASE_URL}/original${item.logo_path}`}
+                        alt=""
+                        fill
+                        sizes="(max-width: 768px) 200px, 320px"
+                        className="object-contain object-left"
+                      />
+                    </div>
+                  )}
+                  <h1 className="text-3xl lg:text-5xl font-black text-foreground tracking-tight line-clamp-2 leading-[1.05]">
+                    {title}
+                  </h1>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-muted-foreground">
+                  {item.averageScore != null && (
+                    <span className="flex items-center gap-1.5 text-good font-black">
+                      <Star className="size-4 fill-current" />
+                      {(item.averageScore / 10).toFixed(1)}
+                    </span>
+                  )}
+                  {item.seasonYear && <span>{item.seasonYear}</span>}
+                  {format && (
+                    <span className="uppercase text-xs border border-border rounded px-1.5 py-0.5">
+                      {format}
+                    </span>
+                  )}
+                  {status && (
+                    <span
                       className={cn(
-                        buttonVariants({
-                          variant: isResumable ? "premiumBlue" : "premium",
-                          size: "xl",
-                        }),
-                        "h-12 text-sm px-6 lg:text-base lg:h-12 lg:px-6",
+                        "uppercase text-xs border rounded px-1.5 py-0.5 font-black",
+                        item.status === "RELEASING"
+                          ? "border-good/40 text-good"
+                          : "border-border",
                       )}
                     >
-                      {isResumable ? (
-                        <Play className="w-4 h-4 lg:w-5 lg:h-5 fill-current" />
-                      ) : (
-                        <FaPlay
-                          fill="#000"
-                          className="w-4 h-4 lg:w-5 lg:h-5"
-                        />
-                      )}
-                      {resumeText}
-                    </Link>
-                    <Link
-                      href={`/anime/detail?id=${item.id}`}
-                      aria-label={`View details for ${title}`}
-                      className={cn(
-                        buttonVariants({ variant: "glass", size: "icon-xl" }),
-                        "size-11 lg:size-12",
-                      )}
-                    >
-                      <FiAlertCircle className="w-4 h-4 lg:w-5 lg:h-5" />
-                    </Link>
+                      {status}
+                    </span>
+                  )}
+                  <div className="flex items-center gap-2">
+                    {item.genres.slice(0, 2).map((g) => {
+                      const genreSlug = g.toLowerCase().replace(/\s+/g, "-");
+                      return (
+                        <GenreBadge key={g} name={g} href={`/anime/${genreSlug}`} />
+                      );
+                    })}
                   </div>
+                </div>
+
+                {cleanDescription && (
+                  <p className="text-sm lg:text-base text-muted-foreground line-clamp-3 max-w-xl font-medium leading-relaxed">
+                    {cleanDescription}
+                  </p>
+                )}
+
+                <div className="flex items-center gap-3 pt-1">
+                  <Link
+                    onClick={handleWatchClick}
+                    href={watchUrl}
+                    className="h-12 px-8 rounded-full bg-primary text-white font-bold text-base flex items-center gap-2.5 shadow-lg shadow-primary/30 hover:bg-blue-700 active:scale-[0.97] transition-all"
+                  >
+                    {isResumable ? (
+                      <Play className="size-5 fill-current" />
+                    ) : (
+                      <FaPlay className="size-4" />
+                    )}
+                    {resumeText}
+                  </Link>
+                  <Link
+                    href={`/anime/detail?id=${item.id}`}
+                    className="h-12 px-6 rounded-full bg-foreground/10 ring-1 ring-foreground/15 backdrop-blur-md text-foreground font-semibold text-base flex items-center gap-2.5 hover:bg-foreground/20 active:scale-[0.97] transition-all"
+                  >
+                    <FiAlertCircle className="size-5" />
+                    More info
+                  </Link>
                 </div>
               </div>
             </SwiperSlide>
@@ -238,55 +294,53 @@ const AnimeHero: React.FC<AnimeHeroProps> = ({ anime }) => {
         })}
       </Swiper>
 
-      {/* Pagination dots with progress timer */}
-      <div className="absolute bottom-24 lg:bottom-10 left-1/2 -translate-x-1/2 z-50 flex items-center gap-2">
-        {displayAnime.map((_, index) => (
-          <div
-            key={index}
+      {/* Progress dots */}
+      <div className="absolute bottom-6 left-5 lg:bottom-8 lg:left-20 z-50 flex items-center gap-2">
+        {displayAnime.map((item, index) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-label={`Show slide ${index + 1}`}
             onClick={() => swiperInstance?.slideTo(index)}
             className={cn(
-              "h-2 rounded-full cursor-pointer transition-all duration-300 relative overflow-hidden",
-              activeIndex === index ? "w-8 bg-white/20" : "w-2 bg-white/20",
+              "h-1.5 rounded-full cursor-pointer transition-all duration-300 relative overflow-hidden bg-foreground/20",
+              activeIndex === index ? "w-10" : "w-4 hover:bg-foreground/40",
             )}
           >
             {activeIndex === index && (
-              <div
-                className="absolute top-0 left-0 h-full bg-white"
+              <span
+                className="absolute top-0 left-0 h-full bg-foreground"
                 style={{ animation: "progress-timer 8s linear forwards" }}
               />
             )}
-          </div>
+          </button>
         ))}
       </div>
 
-      {/* Thumbnails — use bannerImage (landscape) so aspect-video looks right */}
-      <div className="absolute bottom-10 right-10 z-50 hidden lg:flex items-center gap-3">
+      {/* Thumbnails */}
+      <div className="absolute bottom-8 right-20 z-50 hidden lg:flex items-center gap-3">
         {displayAnime.map((item, index) => {
           const thumb =
             item.bannerImage ||
             item.coverImage.extraLarge ||
             item.coverImage.large;
           return (
-            <div
+            <button
               key={item.id}
+              type="button"
+              aria-label={`Show slide ${index + 1}`}
               onClick={() => swiperInstance?.slideTo(index)}
               className={cn(
-                "relative w-20 aspect-video rounded-md overflow-hidden cursor-pointer transition-all duration-300 border",
+                "relative w-24 aspect-video rounded-md overflow-hidden cursor-pointer transition-all duration-300 border-2 bg-muted",
                 activeIndex === index
-                  ? "border-white! scale-110 z-10"
-                  : "border-white/10 opacity-50 hover:opacity-100",
+                  ? "border-primary"
+                  : "border-transparent opacity-60 hover:opacity-100",
               )}
             >
               {thumb && (
-                <Image
-                  src={thumb}
-                  alt=""
-                  fill
-                  sizes="80px"
-                  className="object-cover"
-                />
+                <Image src={thumb} alt="" fill sizes="96px" className="object-cover" />
               )}
-            </div>
+            </button>
           );
         })}
       </div>

@@ -2,18 +2,25 @@
 
 import { resolveEpisodeCount } from "@/features/anime/components/AnimeEpisodeSectionContent";
 import AnimeEpisodeSwitcher from "@/features/anime/components/AnimeEpisodeSwitcher";
-import { ANIME_SERVERS, type AnimeServer } from "@/features/anime/constants/anime";
+import {
+  ANIME_SERVERS,
+  type AnimeServer,
+} from "@/features/anime/constants/anime";
 import { type AniListMediaDetail } from "@/features/anime/types/anilist";
 import AnimePlayer from "@/features/player/components/AnimePlayer";
 import AnimeServerSwitcher from "@/features/player/components/AnimeServerSwitcher";
 import AutoplayToggle from "@/features/player/components/AutoplayToggle";
-import { useAutoHideControls } from "@/features/player/hooks/useAutoHideControls";
 import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
 import { usePlayerStore } from "@/features/player/store/usePlayerStore";
-import { cn } from "@/shared/lib/utils";
-import { ArrowLeft, ChevronLeft, ChevronRight, RefreshCw } from "lucide-react";
+import {
+  ArrowLeft,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
+  Settings,
+} from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import React, { useCallback, useEffect, useMemo } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 interface AnimeWatchProps {
@@ -90,15 +97,10 @@ const AnimeWatch: React.FC<AnimeWatchProps> = ({ id, initialDetails }) => {
 
   const handleSwitchNextServer = useCallback(() => {
     navigate(undefined, nextServer.id);
-    toast.info(`Switched to ${nextServer.name} (${nextServer.lang.toUpperCase()})`);
+    toast.info(
+      `Switched to ${nextServer.name} (${nextServer.lang.toUpperCase()})`,
+    );
   }, [navigate, nextServer]);
-
-  const {
-    controlsVisible,
-    revealControls,
-    onControlsMouseEnter,
-    onControlsMouseLeave,
-  } = useAutoHideControls(3200);
 
   const hasPrev = ep > 1;
   const hasNext = totalCount > 0 && ep < totalCount;
@@ -136,6 +138,21 @@ const AnimeWatch: React.FC<AnimeWatchProps> = ({ id, initialDetails }) => {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [ep, hasNext, hasPrev, navigate, handleSwitchNextServer]);
 
+  // Notch: back, title and a settings toggle that expands the playback controls
+  const [isNotchOpen, setIsNotchOpen] = useState(false);
+  useEffect(() => {
+    if (!isNotchOpen) return;
+    const close = () => setIsNotchOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
+    // Clicking the video focuses the player iframe, which blurs this window
+    window.addEventListener("blur", close);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("blur", close);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [isNotchOpen]);
+
   const animeTitle =
     initialDetails.title.english ||
     initialDetails.title.romaji ||
@@ -143,121 +160,120 @@ const AnimeWatch: React.FC<AnimeWatchProps> = ({ id, initialDetails }) => {
     "Anime";
 
   return (
-    <div
-      className="fixed inset-0 z-1000 bg-background"
-      onMouseMove={revealControls}
-      onTouchStart={revealControls}
-    >
-      {/* The player iframe swallows mouse/touch events, so this strip brings hidden controls back */}
-      {!controlsVisible && (
-        <div
-          aria-hidden
-          className="absolute inset-x-0 top-0 h-24 z-100"
-          onMouseMove={revealControls}
-          onTouchStart={revealControls}
-        />
-      )}
-
-      {/* Top-left Back & Now Playing Title Pill */}
+    <div className="dark fixed inset-0 z-1000 bg-black text-foreground">
+      {/* Notch: glass bubble floating over the video (back, title, settings) */}
       <div
-        onMouseEnter={onControlsMouseEnter}
-        onMouseLeave={onControlsMouseLeave}
-        className={cn(
-          "absolute top-4 left-4 sm:top-6 sm:left-6 z-100 flex items-center gap-2.5 max-w-[55vw] transition-all duration-300",
-          controlsVisible
-            ? "opacity-100 translate-y-0"
-            : "opacity-0 -translate-y-2 pointer-events-none",
-        )}
+        className={`fixed left-1/2 top-3 z-100 -translate-x-1/2 overflow-hidden rounded-[22px] bg-muted shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6)] transition-all duration-300 ease-out ${
+          isNotchOpen
+            ? "w-[min(620px,calc(100vw-16px))]"
+            : "w-fit max-w-[min(360px,calc(100vw-24px))]"
+        }`}
       >
-        <button
-          onClick={() => handleBack(`/anime/detail?id=${id}`)}
-          aria-label="Go back"
-          className="p-3 bg-zinc-900/90 backdrop-blur-md border border-white/10 rounded-full text-white hover:bg-zinc-800 hover:border-blue-500/40 transition-all group shadow-2xl shrink-0 cursor-pointer"
-        >
-          <ArrowLeft className="w-5 h-5 sm:w-6 sm:h-6 transition-transform group-hover:-translate-x-1" />
-        </button>
-
-        <div className="hidden sm:flex items-center gap-2.5 px-4 py-2 bg-zinc-900/85 backdrop-blur-md border border-white/10 rounded-full shadow-2xl min-w-0">
-          <span className="text-xs font-black tracking-tight text-white truncate">
+        <div className="flex h-11 items-center gap-2 px-1.5">
+          <button
+            type="button"
+            onClick={() => handleBack(`/anime/detail?id=${id}`)}
+            aria-label="Go back"
+            className="flex size-8 shrink-0 items-center justify-center rounded-full text-foreground transition-colors hover:bg-foreground/10 cursor-pointer"
+          >
+            <ArrowLeft className="size-[18px]" />
+          </button>
+          <span
+            className={`min-w-0 truncate text-center text-sm font-semibold text-foreground ${
+              isNotchOpen ? "flex-1" : "px-1"
+            }`}
+          >
             {animeTitle}
           </span>
-          <span className="shrink-0 px-2 py-0.5 rounded-full bg-blue-600/20 border border-blue-500/30 text-[10px] font-black uppercase tracking-widest text-blue-400">
-            EP {ep}
-          </span>
+          <button
+            type="button"
+            onClick={() => setIsNotchOpen((open) => !open)}
+            aria-label={isNotchOpen ? "Hide settings" : "Show settings"}
+            aria-expanded={isNotchOpen}
+            className={`flex size-8 shrink-0 items-center justify-center rounded-full transition-all duration-300 hover:bg-foreground/10 cursor-pointer ${
+              isNotchOpen
+                ? "rotate-90 bg-foreground/10 text-foreground"
+                : "text-muted-foreground"
+            }`}
+          >
+            <Settings className="size-[18px]" />
+          </button>
         </div>
-      </div>
 
-      {/* Controls — top right */}
-      <div
-        onMouseEnter={onControlsMouseEnter}
-        onMouseLeave={onControlsMouseLeave}
-        className={cn(
-          "absolute top-4 right-4 sm:top-6 sm:right-6 z-100 flex items-center gap-2 transition-all duration-300",
-          controlsVisible
-            ? "opacity-100 translate-y-0"
-            : "opacity-0 -translate-y-2 pointer-events-none",
+        {isNotchOpen && (
+          <div className="border-t border-foreground/10 px-2 py-2 whitespace-nowrap animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              <div className="flex items-center gap-0.5 rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10">
+                <button
+                  onClick={() => hasPrev && navigate(ep - 1)}
+                  disabled={!hasPrev}
+                  title="Previous Episode (P)"
+                  aria-label="Previous Episode"
+                  className="flex size-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white/10 cursor-pointer disabled:pointer-events-none disabled:opacity-30"
+                >
+                  <ChevronLeft className="size-5" />
+                </button>
+
+                <AnimeEpisodeSwitcher
+                  animeId={id}
+                  currentEp={ep}
+                  onEpisodeChange={(newEp) => navigate(newEp)}
+                  initialDetails={initialDetails}
+                />
+
+                <button
+                  onClick={() => hasNext && navigate(ep + 1)}
+                  disabled={!hasNext}
+                  title="Next Episode (N)"
+                  aria-label="Next Episode"
+                  className="flex size-8 items-center justify-center rounded-full text-foreground transition-colors hover:bg-white/10 cursor-pointer disabled:pointer-events-none disabled:opacity-30"
+                >
+                  <ChevronRight className="size-5" />
+                </button>
+              </div>
+
+              <span
+                aria-hidden
+                className="mx-1 hidden h-6 w-px bg-white/10 sm:block"
+              />
+
+              {totalCount > 1 && <AutoplayToggle />}
+
+              <AnimeServerSwitcher
+                currentServer={currentServer}
+                onServerChange={handleServerChange}
+              />
+
+              <button
+                onClick={handleSwitchNextServer}
+                title={`Switch to ${nextServer.name} (${nextServer.lang.toUpperCase()}) (S)`}
+                aria-label={`Switch to ${nextServer.name}`}
+                className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-3.5 transition-colors hover:bg-white/10 cursor-pointer text-foreground"
+              >
+                <RefreshCw className="size-4 text-muted-foreground" />
+                <span className="hidden sm:inline text-sm font-semibold">
+                  Next server
+                </span>
+              </button>
+            </div>
+          </div>
         )}
-      >
-        <div className="flex items-center gap-1.5">
-          <button
-            onClick={() => hasPrev && navigate(ep - 1)}
-            disabled={!hasPrev}
-            title="Previous Episode (P)"
-            aria-label="Previous Episode"
-            className="hidden sm:flex h-11 w-10 items-center justify-center rounded-lg bg-black/90 border border-white/10 text-white hover:bg-zinc-900 hover:border-blue-500/50 disabled:opacity-30 disabled:pointer-events-none transition-all shadow-xl cursor-pointer"
-          >
-            <ChevronLeft className="w-4 h-4" />
-          </button>
-
-          <AnimeEpisodeSwitcher
-            animeId={id}
-            currentEp={ep}
-            onEpisodeChange={(newEp) => navigate(newEp)}
-            initialDetails={initialDetails}
-          />
-
-          <button
-            onClick={() => hasNext && navigate(ep + 1)}
-            disabled={!hasNext}
-            title="Next Episode (N)"
-            aria-label="Next Episode"
-            className="hidden sm:flex h-11 w-10 items-center justify-center rounded-lg bg-black/90 border border-white/10 text-white hover:bg-zinc-900 hover:border-blue-500/50 disabled:opacity-30 disabled:pointer-events-none transition-all shadow-xl cursor-pointer"
-          >
-            <ChevronRight className="w-4 h-4" />
-          </button>
-        </div>
-
-        {totalCount > 1 && <AutoplayToggle className="h-11" />}
-
-        <AnimeServerSwitcher
-          currentServer={currentServer}
-          onServerChange={handleServerChange}
-        />
-
-        <button
-          onClick={handleSwitchNextServer}
-          title={`Switch to ${nextServer.name} (${nextServer.lang.toUpperCase()}) (S)`}
-          aria-label={`Switch to ${nextServer.name}`}
-          className="h-11 px-3 rounded-lg bg-black/90 border border-white/10 text-white/80 hover:text-white hover:bg-zinc-900 hover:border-blue-500/50 transition-all shadow-xl flex items-center gap-1.5 cursor-pointer active:scale-95"
-        >
-          <RefreshCw className="w-4 h-4 text-blue-400" />
-          <span className="hidden md:inline text-[10px] font-black uppercase tracking-widest">
-            Next
-          </span>
-        </button>
       </div>
 
-      {/* Player Area */}
-      <AnimePlayer
-        id={id}
-        ep={ep}
-        currentServer={currentServer}
-        nextServer={nextServer}
-        onSwitchNextServer={handleSwitchNextServer}
-        totalCount={totalCount}
-        navigate={navigate}
-        initialDetails={initialDetails}
-      />
+      {/* Video fills the screen; the notch floats on top */}
+      <div className="absolute inset-0">
+        {/* Player Area */}
+        <AnimePlayer
+          id={id}
+          ep={ep}
+          currentServer={currentServer}
+          nextServer={nextServer}
+          onSwitchNextServer={handleSwitchNextServer}
+          totalCount={totalCount}
+          navigate={navigate}
+          initialDetails={initialDetails}
+        />
+      </div>
     </div>
   );
 };

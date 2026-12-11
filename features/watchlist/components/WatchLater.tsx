@@ -1,5 +1,11 @@
 "use client";
 
+import EmptyState from "@/shared/components/feedback/EmptyState";
+
+import {
+  PageHeaderSkeleton,
+  PosterCardSkeleton,
+} from "@/features/media/components/MediaListSkeleton";
 import MovieCard from "@/features/media/components/MovieCard";
 import { TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
 import { getWatchlist } from "@/features/watchlist/services/watchlist.service";
@@ -8,7 +14,6 @@ import {
   type WatchlistItem,
 } from "@/features/watchlist/store/useWatchlistStore";
 import PageHeader from "@/shared/components/layout/PageHeader";
-import { Button } from "@/shared/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -35,36 +40,65 @@ import { useEffect, useMemo, useState } from "react";
 type FilterTab = "all" | "movie" | "tv" | "anime";
 type SortMode = "recent" | "rating" | "title";
 
+const SORT_LABELS: Record<SortMode, string> = {
+  recent: "Recently added",
+  rating: "Highest rated",
+  title: "Title (A–Z)",
+};
+
+const TYPE_LABELS: Record<string, string> = {
+  movie: "Movie",
+  tv: "Series",
+  anime: "Anime",
+};
+
+const PAGE_TITLE = "My List";
+const PAGE_DESCRIPTION =
+  "Everything you saved to watch next: movies, series and anime.";
+
+const GRID_CLASS =
+  "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-6 md:gap-y-10 gap-x-3 gap-y-6";
+
+const TAB_LABELS = ["All", "Movies", "Series", "Anime"];
+
 export const WatchLaterSkeleton = () => (
-  <div className="space-y-8">
-    <PageHeader
-      title="Watch Later"
-      description="Your personal collection of movies, series, and anime to watch next."
+  <div className="flex flex-col gap-8">
+    <PageHeaderSkeleton
+      title={PAGE_TITLE}
+      description={PAGE_DESCRIPTION}
       className="px-0 lg:px-0"
     />
 
-    {/* Filter tabs + sort / Pick Random toolbar */}
-    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/5 pb-5">
+    {/* Toolbar: type tabs + search, sort, Pick Random */}
+    <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-border pb-6">
       <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-        {["w-[62px]", "w-[86px]", "w-[100px]", "w-[78px]"].map((width, i) => (
-          <Skeleton key={i} className={cn("h-8 rounded-full shrink-0", width)} />
+        {TAB_LABELS.map((label, i) => (
+          <span
+            key={label}
+            className={cn(
+              "h-9 pl-4 pr-2 rounded-lg text-sm font-semibold flex items-center gap-2 shrink-0",
+              i === 0
+                ? "bg-foreground text-background"
+                : "bg-muted text-muted-foreground",
+            )}
+          >
+            {label}
+            <Skeleton className="h-5 w-6 rounded" />
+          </span>
         ))}
       </div>
-      <div className="flex flex-wrap items-center gap-2.5">
-        <Skeleton className="h-10 w-[155px] rounded-xl" />
-        <Skeleton className="h-10 w-[136px] rounded-xl" />
+      <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <Skeleton className="h-11 w-full sm:w-64 rounded-lg" />
+        <div className="flex gap-3">
+          <Skeleton className="h-11 flex-1 sm:flex-none sm:w-[170px] rounded-lg" />
+          <Skeleton className="h-11 flex-1 sm:flex-none sm:w-[152px] rounded-lg" />
+        </div>
       </div>
     </div>
 
-    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-6 md:gap-y-10 gap-x-3 gap-y-6">
-      {Array.from({ length: 7 }).map((_, i) => (
-        <div key={i} className="flex flex-col gap-3">
-          <Skeleton className="aspect-2/3 w-full rounded-xl" />
-          <div className="flex flex-col gap-1.5 px-1">
-            <Skeleton className="h-4 w-3/4" />
-            <Skeleton className="h-3 w-1/2" />
-          </div>
-        </div>
+    <div className={GRID_CLASS}>
+      {Array.from({ length: 14 }).map((_, i) => (
+        <PosterCardSkeleton key={i} />
       ))}
     </div>
   </div>
@@ -196,196 +230,210 @@ const WatchLater = ({ initialWatchlist }: WatchLaterProps) => {
 
   if (watchlist.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center py-24 text-center">
-        <div className="w-24 h-24 bg-white/5 rounded-full flex items-center justify-center mb-6 border border-white/10">
-          <Bookmark className="w-10 h-10 text-white/20" />
-        </div>
-        <h2 className="text-3xl font-black text-white mb-2 tracking-tighter">
-          Watchlist Empty
-        </h2>
-        <p className="text-white/40 max-w-sm font-medium tracking-tight">
-          Save movies, series, and anime to watch later. Your saved content will
-          appear here.
-        </p>
-        <Link href="/">
-          <Button variant="premium" className="mt-8 px-8">
-            Start Exploring
-          </Button>
-        </Link>
-      </div>
+      <EmptyState
+        icon={Bookmark}
+        title="Your list is empty"
+        description="Save movies, series and anime to watch later. Everything you save shows up here."
+        action={{ label: "Start exploring", href: "/" }}
+      />
     );
   }
 
+  const tabs = [
+    { id: "all", label: "All", count: counts.all },
+    { id: "movie", label: "Movies", count: counts.movie },
+    { id: "tv", label: "Series", count: counts.tv },
+    { id: "anime", label: "Anime", count: counts.anime },
+  ] as const;
+
   return (
-    <div className="space-y-8">
+    <div className="flex flex-col gap-8">
       <PageHeader
-        title="Watch Later"
-        description="Your personal collection of movies, series, and anime to watch next."
+        title={PAGE_TITLE}
+        description={PAGE_DESCRIPTION}
         className="px-0 lg:px-0"
       />
 
-      {/* Filter Tabs, Search, Sort & Surprise Me */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 border-b border-white/5 pb-5">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
-          {(
-            [
-              { id: "all", label: "All", count: counts.all },
-              { id: "movie", label: "Movies", count: counts.movie },
-              { id: "tv", label: "TV Series", count: counts.tv },
-              { id: "anime", label: "Anime", count: counts.anime },
-            ] as const
-          ).map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={cn(
-                "px-4 py-2 rounded-full text-[11px] font-black uppercase tracking-wider transition-all flex items-center gap-2 shrink-0 cursor-pointer",
-                activeTab === tab.id
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-600/25"
-                  : "bg-white/5 text-white/50 hover:text-white hover:bg-white/10",
-              )}
-            >
-              <span>{tab.label}</span>
-              <span
+      {/* Toolbar: type tabs, search, sort, Pick Random */}
+      <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 border-b border-border pb-6">
+        <div
+          role="tablist"
+          aria-label="Filter by type"
+          className="flex items-center gap-2 overflow-x-auto no-scrollbar"
+        >
+          {tabs.map((tab) => {
+            const active = activeTab === tab.id;
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "px-1.5 py-0.5 rounded-full text-[9px]",
-                  activeTab === tab.id
-                    ? "bg-white/20 text-white"
-                    : "bg-white/10 text-white/60",
+                  "h-9 pl-4 pr-2 rounded-lg text-sm font-semibold flex items-center gap-2 shrink-0 transition-colors cursor-pointer",
+                  active
+                    ? "bg-foreground text-background"
+                    : "bg-muted text-muted-foreground hover:text-foreground",
                 )}
               >
-                {tab.count}
-              </span>
-            </button>
-          ))}
+                {tab.label}
+                <span
+                  className={cn(
+                    "min-w-6 h-5 px-1.5 rounded text-xs font-bold flex items-center justify-center tabular-nums",
+                    active
+                      ? "bg-background/20 text-background"
+                      : "bg-background text-foreground",
+                  )}
+                >
+                  {tab.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          {(watchlist.length > 3 || searchQuery) && (
-            <div className="relative flex-1 sm:w-56">
-              <Search className="w-3.5 h-3.5 text-white/40 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Filter watchlist..."
-                className="w-full h-10 bg-card/60 border border-white/10 rounded-xl pl-9 pr-8 text-xs font-semibold text-white placeholder:text-white/35 focus:outline-none focus:border-blue-500"
-              />
-              {searchQuery && (
-                <button
-                  onClick={() => setSearchQuery("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-white/40 hover:text-white cursor-pointer"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              )}
-            </div>
-          )}
+        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+          <div className="relative w-full sm:w-64">
+            <Search
+              className="size-4 text-muted-foreground absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"
+              aria-hidden
+            />
+            <input
+              type="text"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              placeholder="Search your list"
+              aria-label="Search your list"
+              className="w-full h-11 rounded-lg bg-card border border-border pl-10 pr-10 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                aria-label="Clear search"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+              >
+                <X className="size-4" />
+              </button>
+            )}
+          </div>
 
-          <Select
-            value={sortBy}
-            onValueChange={(v) => setSortBy(v as SortMode)}
-          >
-            <SelectTrigger className="w-[155px] h-10 bg-card/60 border-white/10 text-white text-xs font-bold rounded-xl">
-              <SelectValue placeholder="Sort by" />
-            </SelectTrigger>
-            <SelectContent className="bg-popover border-white/10">
-              <SelectItem value="recent">Recently Added</SelectItem>
-              <SelectItem value="rating">Highest Rated</SelectItem>
-              <SelectItem value="title">Title (A–Z)</SelectItem>
-            </SelectContent>
-          </Select>
+          <div className="flex gap-3">
+            <Select
+              value={sortBy}
+              onValueChange={(v) => setSortBy(v as SortMode)}
+            >
+              <SelectTrigger
+                aria-label="Sort"
+                className="flex-1 sm:flex-none sm:w-[170px] data-[size=default]:h-11 h-11 rounded-lg bg-card border border-border text-sm font-semibold text-foreground shadow-none hover:bg-card hover:border-foreground/30 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20"
+              >
+                <SelectValue placeholder="Sort by">
+                  {SORT_LABELS[sortBy]}
+                </SelectValue>
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="recent">Recently added</SelectItem>
+                <SelectItem value="rating">Highest rated</SelectItem>
+                <SelectItem value="title">Title (A–Z)</SelectItem>
+              </SelectContent>
+            </Select>
 
-          <Button
-            variant="premiumBlue"
-            size="sm"
-            onClick={pickRandom}
-            disabled={filteredWatchlist.length === 0}
-            className="h-10 px-4 gap-2 text-xs font-black uppercase tracking-wider rounded-xl!"
-          >
-            <Shuffle className="w-3.5 h-3.5" />
-            Pick Random
-          </Button>
+            <button
+              type="button"
+              onClick={pickRandom}
+              disabled={filteredWatchlist.length === 0}
+              className="flex-1 sm:flex-none h-11 px-5 whitespace-nowrap rounded-lg bg-primary text-white hover:bg-blue-700 flex items-center justify-center gap-2 text-sm font-bold transition-colors cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed disabled:hover:bg-primary"
+            >
+              <Shuffle className="size-4" />
+              Pick Random
+            </button>
+          </div>
         </div>
       </div>
 
-      {/* Random Spotlight Card */}
+      {/* Random pick spotlight */}
       {spotlight && (
-        <div className="relative flex flex-col sm:flex-row items-center gap-5 p-4 sm:p-5 rounded-2xl bg-blue-600/10 border border-blue-500/30 animate-in fade-in slide-in-from-top-3 duration-300">
-          <div className="relative w-24 h-36 rounded-xl overflow-hidden shrink-0 border border-white/10 bg-white/5">
+        <div className="relative flex flex-col sm:flex-row sm:items-center gap-5 p-4 sm:p-5 rounded-xl bg-card border border-border shadow-sm animate-in fade-in duration-300">
+          <div className="dark relative w-24 aspect-2/3 rounded-lg overflow-hidden shrink-0 bg-muted">
             {getItemPoster(spotlight) && (
               <Image
                 src={getItemPoster(spotlight)}
                 alt={getItemTitle(spotlight)}
                 fill
-                sizes="100px"
+                sizes="96px"
                 className="object-cover"
               />
             )}
           </div>
-          <div className="flex-1 text-center sm:text-left space-y-2">
-            <div className="flex items-center justify-center sm:justify-start gap-2">
-              <span className="px-2 py-0.5 rounded bg-blue-600 text-white text-[9px] font-black uppercase tracking-widest">
-                Random Pick
+          <div className="flex-1 min-w-0 flex flex-col gap-2 pr-10">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2 py-0.5 rounded bg-primary text-white text-xs font-bold">
+                Random pick
               </span>
-              <span className="text-[10px] font-black uppercase tracking-wider text-white/50">
-                {spotlight.media_type}
+              <span className="text-xs font-semibold text-muted-foreground">
+                {TYPE_LABELS[spotlight.media_type] ?? spotlight.media_type}
               </span>
               {getItemRating(spotlight) > 0 && (
-                <span className="inline-flex items-center gap-1 text-xs font-black text-green-400">
-                  <Star className="w-3 h-3 fill-green-400" />
+                <span className="inline-flex items-center gap-1 text-xs font-bold text-good">
+                  <Star className="size-3 fill-current" />
                   {getItemRating(spotlight).toFixed(1)}
                 </span>
               )}
             </div>
-            <h3 className="text-xl font-black tracking-tight text-white">
+            <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground line-clamp-2">
               {getItemTitle(spotlight)}
-            </h3>
-            <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5 pt-1">
-              <Link href={`/${spotlight.media_type}/watch?id=${spotlight.id}`}>
-                <Button variant="premiumBlue" size="sm" className="gap-1.5 h-9 px-4">
-                  <Play className="w-3.5 h-3.5 fill-current" />
-                  Watch Now
-                </Button>
-              </Link>
-              <Link href={`/${spotlight.media_type}/detail?id=${spotlight.id}`}>
-                <Button variant="glass" size="sm" className="h-9 px-4">
-                  View Details
-                </Button>
-              </Link>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={pickRandom}
-                className="h-9 px-3 text-xs text-blue-300 hover:text-white gap-1.5"
+            </h2>
+            <div className="flex flex-wrap items-center gap-2.5 pt-1">
+              <Link
+                href={`/${spotlight.media_type}/watch?id=${spotlight.id}`}
+                className="h-10 px-4 rounded-lg bg-foreground text-background hover:bg-foreground/85 flex items-center gap-2 text-sm font-bold transition-colors"
               >
-                <Shuffle className="w-3.5 h-3.5" />
-                Reroll
-              </Button>
+                <Play className="size-4 fill-current" />
+                Watch now
+              </Link>
+              <Link
+                href={`/${spotlight.media_type}/detail?id=${spotlight.id}`}
+                className="h-10 px-4 rounded-lg bg-muted text-foreground hover:bg-foreground/10 flex items-center text-sm font-bold transition-colors"
+              >
+                Details
+              </Link>
+              <button
+                type="button"
+                onClick={pickRandom}
+                className="h-10 px-3 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted flex items-center gap-2 text-sm font-bold transition-colors cursor-pointer"
+              >
+                <Shuffle className="size-4" />
+                Pick another
+              </button>
             </div>
           </div>
           <button
+            type="button"
             onClick={() => setRandomPick(null)}
             aria-label="Close random pick"
-            className="absolute top-3 right-3 p-1.5 rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
+            className="absolute top-3 right-3 size-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
           >
-            <X className="w-4 h-4" />
+            <X className="size-4" />
           </button>
         </div>
       )}
 
       {/* Grid */}
       {filteredWatchlist.length === 0 ? (
-        <div className="py-20 text-center space-y-2">
-          <p className="text-base font-bold text-white/70">
-            No items match this filter
-          </p>
-          <p className="text-xs text-white/40">
-            Try switching category tabs or clearing your filter text.
-          </p>
-        </div>
+        <EmptyState
+          size="inline"
+          icon={Search}
+          title="Nothing matches"
+          description="Try another tab or clear your search."
+          action={
+            searchQuery
+              ? { label: "Clear search", onClick: () => setSearchQuery("") }
+              : undefined
+          }
+        />
       ) : (
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-6 md:gap-y-10 gap-x-3 gap-y-6">
+        <div className={GRID_CLASS}>
           {filteredWatchlist.map((item) => (
             <MovieCard
               key={`${item.media_type}-${item.id}`}

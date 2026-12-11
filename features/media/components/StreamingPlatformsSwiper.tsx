@@ -25,13 +25,10 @@ export default function StreamingPlatformsSwiper() {
           <Link
             href={`/platforms/${platform.slug}`}
             className={cn(
-              "group relative flex items-center justify-center aspect-video md:rounded-2xl rounded-lg border transition-all duration-300 ease-out cursor-pointer p-4 md:p-6 shadow-xl",
+              "group relative flex items-center justify-center aspect-video rounded-lg border transition-shadow duration-300 cursor-pointer p-4 md:p-6 ring-0 ring-primary hover:ring-2",
               platform.bgClass,
             )}
           >
-            {/* Animated Glow effect */}
-            <div className="absolute inset-0 bg-white/1 opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-
             {/* Logo Image Only (No text or description, centered and scaled beautifully) */}
             <div className="relative w-full h-full max-w-[65%] max-h-[65%] flex items-center justify-center">
               <Image

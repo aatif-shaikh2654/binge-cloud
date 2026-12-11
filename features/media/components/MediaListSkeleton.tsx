@@ -1,5 +1,10 @@
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import {
+  filterFieldClass,
+  filterLabelClass,
+} from "@/features/search/components/FilterBarContainer";
 import { cn } from "@/shared/lib/utils";
+import { SlidersHorizontal } from "lucide-react";
 import React from "react";
 
 export const MEDIA_FILTER_LABELS = ["Genres", "Release Year", "Platform", "Sort By"];
@@ -7,9 +12,9 @@ export const ANIME_FILTER_LABELS = ["Genres", "Release Year", "Format", "Sort By
 
 /** Matches the base (non-hover) layout of MovieCard and AnimeCard. */
 export const PosterCardSkeleton = () => (
-  <div className="flex flex-col gap-3">
-    <Skeleton className="aspect-2/3 w-full rounded-xl border border-white/5" />
-    <div className="flex flex-col gap-0.5 px-1">
+  <div className="flex flex-col gap-2.5">
+    <Skeleton className="aspect-2/3 w-full rounded-lg" />
+    <div className="flex flex-col gap-0.5 px-0.5">
       <div className="h-5 flex items-center">
         <Skeleton className="h-3.5 w-3/4 rounded" />
       </div>
@@ -59,26 +64,23 @@ export const PageHeaderSkeleton = ({
   className,
 }: PageHeaderSkeletonProps) => (
   <div className={cn("px-6 lg:px-20", className)}>
-    <div className="flex items-center gap-4 mb-2">
-      <div className="w-1.5 h-8 bg-blue-600 rounded-full shadow-[0_0_15px_rgba(37,99,235,0.5)] shrink-0" />
-      {title ? (
-        <h1 className="md:text-3xl text-xl font-black tracking-tight text-white">
-          {title}
-        </h1>
-      ) : (
-        <div className="h-7 md:h-9 flex items-center">
-          <Skeleton className="h-5 md:h-7 w-52 md:w-80 rounded-md" />
-        </div>
-      )}
-    </div>
+    {title ? (
+      <h1 className="text-2xl md:text-4xl font-black tracking-tight text-foreground">
+        {title}
+      </h1>
+    ) : (
+      <div className="h-8 md:h-10 flex items-center">
+        <Skeleton className="h-6 md:h-8 w-56 md:w-80 rounded-md" />
+      </div>
+    )}
     {description ? (
-      <p className="text-white/40 text-xs md:text-sm font-medium max-w-3xl tracking-tight leading-relaxed">
+      <p className="mt-2 text-sm md:text-base text-muted-foreground font-medium max-w-3xl leading-relaxed">
         {description}
       </p>
     ) : (
-      <div className="max-w-3xl flex flex-col gap-1.5 py-1">
-        <Skeleton className="h-3 md:h-3.5 w-full rounded" />
-        <Skeleton className="h-3 md:h-3.5 w-2/3 rounded md:hidden" />
+      <div className="mt-2 max-w-3xl flex flex-col gap-2 py-1">
+        <Skeleton className="h-3.5 md:h-4 w-full rounded" />
+        <Skeleton className="h-3.5 md:h-4 w-2/3 rounded md:hidden" />
       </div>
     )}
   </div>
@@ -86,23 +88,25 @@ export const PageHeaderSkeleton = ({
 
 /** Matches FilterBarContainer with its four filter fields. */
 export const FilterBarSkeleton = ({ labels }: { labels: string[] }) => (
-  <div className="flex flex-col gap-4 w-full bg-card/25 backdrop-blur-md rounded-xl border border-white/5 shadow-2xl p-4">
-    <div className="flex justify-between items-center px-0.5">
-      <span className="text-[10px] font-black uppercase tracking-widest text-white/40 font-sans">
+  <section
+    aria-hidden
+    className="flex flex-col gap-4 w-full rounded-xl border border-border bg-card shadow-sm p-4 md:p-5"
+  >
+    <div className="flex h-9 items-center justify-between gap-3">
+      <span className="flex items-center gap-2 text-sm font-bold text-foreground">
+        <SlidersHorizontal className="size-4 text-muted-foreground" />
         Filters
       </span>
     </div>
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 w-full">
+    <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-3 gap-y-4 md:gap-x-4 w-full items-start">
       {labels.map((label) => (
-        <div key={label} className="flex flex-col gap-1.5 w-full">
-          <span className="text-[10px] font-black uppercase tracking-widest text-white/20 font-sans">
-            {label}
-          </span>
-          <Skeleton className="h-10 w-full rounded-lg border border-white/10" />
+        <div key={label} className={filterFieldClass}>
+          <span className={filterLabelClass}>{label}</span>
+          <Skeleton className="h-11 w-full rounded-lg" />
         </div>
       ))}
     </div>
-  </div>
+  </section>
 );
 
 interface MediaListSkeletonProps {

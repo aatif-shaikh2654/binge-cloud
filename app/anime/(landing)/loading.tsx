@@ -10,7 +10,7 @@ export default function Loading() {
     <div className="relative flex flex-col w-full min-h-screen">
       <ScrollToTop />
       <div className="absolute top-6 right-4 sm:right-8 z-200">
-        <div className="flex items-center justify-center w-[44px] h-[44px] rounded-full border border-white/10 bg-blue-600 text-white">
+        <div className="flex items-center justify-center w-[44px] h-[44px] rounded-full border border-foreground/10 bg-blue-600 text-white">
           <Search className="w-5 h-5" />
         </div>
       </div>

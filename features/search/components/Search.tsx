@@ -1,5 +1,7 @@
 "use client";
 
+import EmptyState from "@/shared/components/feedback/EmptyState";
+
 import AnimeCard from "@/features/anime/components/AnimeCard";
 import {
   getFilteredAnime,
@@ -16,6 +18,8 @@ import {
   searchMedia,
 } from "@/features/media/services/all.service";
 import { TMDBMovie } from "@/features/media/types/tmdb";
+import { PosterGridSkeleton } from "@/features/media/components/MediaListSkeleton";
+import { SectionHeaderSkeleton } from "@/features/search/components/SearchSkeleton";
 import PageHeader from "@/shared/components/layout/PageHeader";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { cn } from "@/shared/lib/utils";
@@ -352,216 +356,241 @@ const Search = ({ initialQuery = "" }: { initialQuery?: string }) => {
   const totalResults = data?.pages[0]?.totalResults || 0;
   const totalLoadedCount = tmdbResults.length + animeResults.length;
 
-  return (
-    <div className="min-h-screen bg-background pt-8 pb-20 px-0 text-white">
-      <div className="mx-auto mb-8">
-        <PageHeader
-          title="Search"
-          description="Find your favorite movies, series, and anime across our entire library."
-          className="mb-6"
-        />
+  // Filters set inside the panel (the content type has its own tabs)
+  const activeFilterCount = [
+    filters.selectedGenres.length > 0 || filters.animeGenres.length > 0,
+    filters.fromYear !== "Any",
+    filters.toYear !== "Any",
+    filters.minRating !== "Any Rating",
+    filters.runtime !== "any",
+    filters.language !== "all",
+  ].filter(Boolean).length;
 
-        <div className="flex flex-wrap gap-3 items-center px-4 lg:px-20">
-          <div className="relative flex-1 min-w-[220px] group">
-            <div className="absolute inset-y-0 left-4 flex items-center pointer-events-none">
-              <SearchIcon className="w-4 h-4 text-white/60 group-focus-within:text-blue-500 transition-colors" />
+  const trimmedQuery = debouncedQuery.trim();
+
+  return (
+    <div className="min-h-screen bg-background pb-20 text-foreground">
+      {/* Search header band */}
+      <section className="border-b border-border bg-card">
+        <div className="px-6 lg:px-20 pt-8 md:pt-10 pb-5 flex flex-col gap-6">
+          <PageHeader
+            title="Search"
+            description="Find movies, series and anime across the whole library."
+            className="px-0 lg:px-0"
+          />
+
+          <div className="flex flex-col sm:flex-row gap-3">
+            <div className="relative flex-1 min-w-0">
+              <SearchIcon
+                className="absolute left-4 top-1/2 -translate-y-1/2 size-5 text-muted-foreground pointer-events-none"
+                aria-hidden
+              />
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Search movies, TV shows, anime..."
+                aria-label="Search titles"
+                className="w-full h-14 rounded-lg bg-background border border-border pl-12 pr-12 text-base font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors [&::-webkit-search-cancel-button]:hidden"
+                autoFocus
+              />
+              {query && (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  aria-label="Clear search"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 size-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
+                >
+                  <X className="size-4" />
+                </button>
+              )}
             </div>
-            <input
-              type="text"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search movies, TV shows, anime..."
-              className="w-full bg-card/50 border font-bold border-white/20 text-white pl-12 pr-12 py-3 rounded-lg text-sm placeholder:text-white/40 focus:outline-none focus:border-blue-600 shadow-xl transition-all"
-              autoFocus
-            />
-            {query && (
+
+            <div className="flex gap-3">
               <button
-                onClick={() => setQuery("")}
-                className="absolute inset-y-0 right-4 flex items-center text-white/40 hover:text-white cursor-pointer"
+                type="button"
+                onClick={() => setShowFilters(!showFilters)}
+                aria-expanded={showFilters}
+                className={cn(
+                  "flex-1 sm:flex-none h-14 px-5 rounded-lg flex items-center justify-center gap-2 text-sm font-bold transition-colors cursor-pointer",
+                  showFilters
+                    ? "bg-foreground text-background hover:bg-foreground/85"
+                    : "bg-muted text-foreground hover:bg-foreground/10",
+                )}
               >
-                <X className="w-4 h-4" />
+                <SlidersHorizontal className="size-4" />
+                Filters
+                {activeFilterCount > 0 && (
+                  <span className="min-w-5 h-5 px-1.5 rounded bg-primary text-white text-xs font-bold flex items-center justify-center">
+                    {activeFilterCount}
+                  </span>
+                )}
               </button>
-            )}
+
+              <button
+                type="button"
+                onClick={openMoodPicker}
+                className="flex-1 sm:flex-none h-14 px-5 rounded-lg bg-primary text-white hover:bg-blue-700 flex items-center justify-center gap-2 text-sm font-bold transition-colors cursor-pointer"
+              >
+                <Wand2 className="size-4" />
+                Mood Picker
+              </button>
+            </div>
           </div>
 
-          <button
-            onClick={() => setShowFilters(!showFilters)}
-            className={cn(
-              "h-12 px-5 rounded-lg transition-all duration-300 flex items-center gap-2 font-bold text-xs cursor-pointer",
-              showFilters
-                ? "bg-blue-600 text-white shadow-[0_0_25px_rgba(37,99,235,0.4)]"
-                : "bg-card/50 border border-white/20 text-white/60 hover:text-white hover:bg-card/80",
-            )}
+          {/* Content type tabs */}
+          <div
+            role="tablist"
+            aria-label="Content type"
+            className="flex items-center gap-2 overflow-x-auto no-scrollbar"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-            <span>Filters</span>
-          </button>
-
-          <button
-            onClick={openMoodPicker}
-            className="h-12 px-5 rounded-lg bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 hover:text-white transition-all duration-300 flex items-center gap-2 font-bold text-xs cursor-pointer shadow-lg"
-          >
-            <Wand2 className="w-3.5 h-3.5 text-blue-400" />
-            <span>Mood Picker</span>
-          </button>
+            {CONTENT_TYPES.map((type) => {
+              const active = filters.contentType === type.id;
+              return (
+                <button
+                  key={type.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={active}
+                  onClick={() =>
+                    updateFilter(
+                      "contentType",
+                      type.id as SearchFilters["contentType"],
+                    )
+                  }
+                  className={cn(
+                    "h-9 px-4 rounded-lg text-sm font-semibold transition-colors cursor-pointer shrink-0",
+                    active
+                      ? "bg-foreground text-background"
+                      : "bg-muted text-muted-foreground hover:text-foreground",
+                  )}
+                >
+                  {type.label}
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Quick Content Type Pills directly below search bar */}
-        <div className="flex items-center gap-2 px-4 lg:px-20 mt-4 overflow-x-auto no-scrollbar">
-          {CONTENT_TYPES.map((type) => (
-            <button
-              key={type.id}
-              onClick={() =>
-                updateFilter(
-                  "contentType",
-                  type.id as SearchFilters["contentType"],
-                )
-              }
-              className={cn(
-                "px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-wider transition-all cursor-pointer shrink-0",
-                filters.contentType === type.id
-                  ? "bg-blue-600 text-white shadow-md shadow-blue-600/25"
-                  : "bg-white/5 text-white/50 hover:text-white hover:bg-white/10",
-              )}
-            >
-              {type.label}
-            </button>
-          ))}
-        </div>
+        {showFilters && (
+          <div className="border-t border-border animate-in fade-in duration-200">
+            <div className="px-6 lg:px-20 py-6">
+              <FilterPanel
+                filters={filters}
+                updateFilter={updateFilter}
+                toggleGenre={toggleGenre}
+                toggleAnimeGenre={toggleAnimeGenre}
+                applyPreset={applyPreset}
+                clearFilters={clearFilters}
+                totalResults={totalResults}
+                resultsCount={totalLoadedCount}
+                sortOptions={isAnimeMode ? ANIME_SORT_OPTIONS : TMDB_SORT_OPTIONS}
+                ratingPresets={RATING_PRESETS}
+                runtimePresets={RUNTIME_PRESETS}
+                languages={LANGUAGES}
+                years={YEARS}
+              />
+            </div>
+          </div>
+        )}
+      </section>
 
-        <div
-          className={cn(
-            "mt-4 overflow-hidden transition-all duration-500 ease-in-out px-4 lg:px-20",
-            showFilters
-              ? "max-h-[1400px] opacity-100 mb-10"
-              : "max-h-0 opacity-0",
-          )}
-        >
-          <FilterPanel
-            filters={filters}
-            updateFilter={updateFilter}
-            toggleGenre={toggleGenre}
-            toggleAnimeGenre={toggleAnimeGenre}
-            applyPreset={applyPreset}
-            clearFilters={clearFilters}
-            totalResults={totalResults}
-            resultsCount={totalLoadedCount}
-            contentTypes={[...CONTENT_TYPES]}
-            sortOptions={isAnimeMode ? ANIME_SORT_OPTIONS : TMDB_SORT_OPTIONS}
-            ratingPresets={RATING_PRESETS}
-            runtimePresets={RUNTIME_PRESETS}
-            languages={LANGUAGES}
-            years={YEARS}
-          />
-        </div>
-      </div>
-
-      <div className="max-w-[1800px] mx-auto px-4 lg:px-20">
+      {/* Results */}
+      <div className="px-6 lg:px-20 pt-8">
         {isLoading ? (
-          <div className="flex flex-col items-center justify-center py-40 gap-6">
-            <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
-            <p className="text-white/20 font-bold uppercase tracking-widest text-[9px]">
-              Scanning database...
-            </p>
+          <div className="flex flex-col gap-5" role="status" aria-label="Loading results">
+            <SectionHeaderSkeleton />
+            <PosterGridSkeleton count={14} />
           </div>
         ) : totalLoadedCount === 0 ? (
-          <div className="flex flex-col items-center justify-center py-40 text-center animate-in fade-in zoom-in-95 duration-700">
-            <SearchIcon className="w-12 h-12 text-white/5 mb-6" />
-            <h2 className="text-xl font-bold text-white mb-2 uppercase tracking-tight">
-              No Matches
-            </h2>
-            <p className="text-white/40 max-w-xs text-xs font-medium leading-relaxed">
-              Try adjusting your filters or search terms.
-            </p>
-          </div>
+          <EmptyState
+            icon={SearchIcon}
+            title={trimmedQuery ? `No matches for "${trimmedQuery}"` : "No matches"}
+            description="Try different search terms or adjust your filters."
+            action={
+              activeFilterCount > 0 || filters.contentType !== "all"
+                ? { label: "Clear filters", onClick: clearFilters }
+                : undefined
+            }
+          />
         ) : (
-          <div className="space-y-12">
-            {/* Anime Matches Section when in "all" search or "anime" mode */}
+          <div className="flex flex-col gap-12">
             {animeResults.length > 0 && (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-1.5 h-8 bg-purple-500 rounded-full" />
-                    <div>
-                      <h3 className="text-xs font-bold uppercase tracking-widest text-white">
-                        {isAnimeMode
-                          ? debouncedQuery
-                            ? `Anime Results for "${debouncedQuery}"`
-                            : "Discover Anime"
-                          : "Matching Anime"}
-                      </h3>
-                      {isAnimeMode && (
-                        <p className="text-[9px] font-bold text-white/30 uppercase tracking-widest mt-0.5">
-                          {totalResults.toLocaleString()} titles found
-                        </p>
-                      )}
-                    </div>
-                  </div>
-                </div>
-
+              <section className="flex flex-col gap-5">
+                <ResultsHeader
+                  title={
+                    isAnimeMode
+                      ? trimmedQuery
+                        ? `Anime matching "${trimmedQuery}"`
+                        : "Discover anime"
+                      : "Anime"
+                  }
+                  count={isAnimeMode ? totalResults : animeResults.length}
+                />
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-6 md:gap-y-10 gap-x-3 gap-y-6">
                   {animeResults.map((anime, idx) => (
                     <div
                       key={`anime-${anime.id}-${idx}`}
-                      className="animate-in fade-in slide-in-from-bottom-5 duration-500"
-                      style={{
-                        animationDelay: `${(idx % 20) * 20}ms`,
-                        animationFillMode: "backwards",
-                      }}
+                      className="animate-in fade-in duration-300"
                     >
                       <AnimeCard anime={anime} />
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            {/* Movies & TV Shows Section */}
             {tmdbResults.length > 0 && (
-              <div className="space-y-6">
-                <div className="flex items-center justify-between border-b border-white/5 pb-2">
-                  <div className="flex items-center gap-3">
-                    <div className="w-1.5 h-8 bg-blue-600 rounded-full" />
-                    <div>
-                      <h3 className="text-xs font-bold uppercase tracking-widest text-white">
-                        {debouncedQuery
-                          ? `Movies & TV Results for "${debouncedQuery}"`
-                          : "Discover"}
-                      </h3>
-                      <p className="text-[9px] font-bold text-white/30 uppercase tracking-widest mt-0.5">
-                        {totalResults.toLocaleString()} titles found
-                      </p>
-                    </div>
-                  </div>
-                </div>
-
+              <section className="flex flex-col gap-5">
+                <ResultsHeader
+                  title={
+                    trimmedQuery
+                      ? filters.contentType === "movie"
+                        ? `Movies matching "${trimmedQuery}"`
+                        : filters.contentType === "tv"
+                          ? `Series matching "${trimmedQuery}"`
+                          : "Movies & series"
+                      : filters.contentType === "movie"
+                        ? "Discover movies"
+                        : filters.contentType === "tv"
+                          ? "Discover series"
+                          : activeFilterCount > 0
+                            ? "Discover movies"
+                            : "Trending now"
+                  }
+                  count={totalResults}
+                />
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7 md:gap-x-6 md:gap-y-10 gap-x-3 gap-y-6">
                   {tmdbResults.map((item, idx) => (
                     <div
                       key={`${item.media_type}-${item.id}-${idx}`}
-                      className="animate-in fade-in slide-in-from-bottom-5 duration-500"
-                      style={{
-                        animationDelay: `${(idx % 20) * 20}ms`,
-                        animationFillMode: "backwards",
-                      }}
+                      className="animate-in fade-in duration-300"
                     >
                       <MovieCard movie={item} />
                     </div>
                   ))}
                 </div>
-              </div>
+              </section>
             )}
 
-            <div ref={scrollRef} className="py-20 flex justify-center">
+            <div ref={scrollRef} className="min-h-10 flex items-center justify-center">
               {isFetchingNextPage ? (
-                <Loader2 className="w-6 h-6 text-blue-500 animate-spin" />
-              ) : hasNextPage ? (
-                <div className="h-10 w-full" />
-              ) : (
-                <p className="text-[9px] font-bold uppercase tracking-widest text-white/10">
-                  End of results
-                </p>
-              )}
+                <div
+                  role="status"
+                  className="flex items-center gap-3 py-4 text-sm font-semibold text-muted-foreground"
+                >
+                  <Loader2 className="size-5 animate-spin text-primary" aria-hidden />
+                  Loading more results…
+                </div>
+              ) : !hasNextPage ? (
+                <div className="flex w-full items-center gap-4 py-4">
+                  <div className="h-px flex-1 bg-border" />
+                  <p className="text-sm font-semibold text-muted-foreground">
+                    You&apos;ve reached the end
+                  </p>
+                  <div className="h-px flex-1 bg-border" />
+                </div>
+              ) : null}
             </div>
           </div>
         )}
@@ -569,5 +598,19 @@ const Search = ({ initialQuery = "" }: { initialQuery?: string }) => {
     </div>
   );
 };
+
+/** Section header for a results group: title on the left, count on the right. */
+const ResultsHeader = ({ title, count }: { title: string; count: number }) => (
+  <div className="flex items-end justify-between gap-4">
+    <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground line-clamp-1">
+      {title}
+    </h2>
+    {count > 0 && (
+      <span className="shrink-0 text-sm font-semibold text-muted-foreground">
+        {count.toLocaleString()} {count === 1 ? "title" : "titles"}
+      </span>
+    )}
+  </div>
+);
 
 export default Search;

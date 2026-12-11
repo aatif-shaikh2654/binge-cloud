@@ -1,107 +1,108 @@
+"use client";
+
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import SliderSkeleton from "@/shared/components/sliders/SliderSkeleton";
+import { useParams } from "next/navigation";
 import React from "react";
+import {
+  DETAIL_HERO_CLASS,
+  DETAIL_HERO_PANEL_CLASS,
+  DETAIL_ROW_CLASS,
+} from "./DetailHero";
+import { AvatarRowSkeleton } from "./CastCard";
+import { EPISODE_SECTION_CLASS, EpisodeGridSkeleton, SEASON_CHIP_ROW_CLASS } from "./EpisodeSection";
+
+/** Split hero placeholder (matches DetailHero / AnimeDetailHero). */
+export const DetailHeroSkeleton: React.FC = () => (
+  <section className={DETAIL_HERO_CLASS}>
+    <div className="absolute inset-x-0 top-0 h-[56vh] md:h-[64vh] lg:inset-x-auto lg:right-0 lg:h-full lg:w-[66%] overflow-hidden bg-background">
+      <Skeleton className="absolute inset-0 rounded-none" />
+      <div className="absolute inset-0 bg-linear-to-t from-background via-background/60 to-transparent lg:via-transparent" />
+      <div className="absolute inset-y-0 -left-0.5 hidden lg:block w-2/5 bg-linear-to-r from-background via-background/40 to-transparent" />
+    </div>
+
+    <div className={DETAIL_HERO_PANEL_CLASS}>
+      {/* Badge line */}
+      <div className="flex items-center gap-2.5">
+        <Skeleton className="h-5 w-16 rounded" />
+        <Skeleton className="h-4 w-24 rounded" />
+      </div>
+
+      {/* Title */}
+      <div className="min-h-[56px] lg:min-h-[96px] flex items-end">
+        <Skeleton className="h-10 lg:h-14 w-3/4 rounded-lg" />
+      </div>
+
+      {/* Meta row */}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <Skeleton className="h-5 w-12 rounded" />
+        <Skeleton className="h-5 w-10 rounded" />
+        <Skeleton className="h-5 w-16 rounded" />
+        <Skeleton className="h-6 w-16 rounded-md" />
+        <Skeleton className="h-6 w-20 rounded-md" />
+      </div>
+
+      {/* Tagline */}
+      <Skeleton className="h-5 w-2/3 rounded" />
+
+      {/* Overview */}
+      <div className="max-w-xl flex flex-col gap-2">
+        <Skeleton className="h-4 lg:h-5 w-full rounded" />
+        <Skeleton className="h-4 lg:h-5 w-11/12 rounded" />
+        <Skeleton className="h-4 lg:h-5 w-4/5 rounded" />
+      </div>
+
+      {/* Actions */}
+      <div className="flex flex-wrap items-center gap-3 pt-1">
+        <Skeleton className="h-12 w-32 rounded-lg" />
+        <Skeleton className="size-12 rounded-lg" />
+      </div>
+    </div>
+  </section>
+);
+
+/** Sticky section tabs placeholder (matches DetailSectionNav). */
+export const DetailSectionNavSkeleton: React.FC<{ count: number }> = ({ count }) => (
+  <div className="sticky top-16 z-60 bg-background border-b border-border">
+    <div className="h-14 px-6 lg:px-20 flex items-center gap-2 overflow-hidden">
+      {[...Array(count)].map((_, i) => (
+        <Skeleton key={i} className="h-9 w-24 rounded-lg shrink-0" />
+      ))}
+    </div>
+  </div>
+);
+
+/** Episodes section placeholder (matches EpisodeSection / AnimeEpisodeSectionContent). */
+export const EpisodeSectionSkeleton: React.FC<{ chips?: number }> = ({ chips = 3 }) => (
+  <section className={EPISODE_SECTION_CLASS}>
+    <div className="flex items-end justify-between gap-4 mb-4">
+      <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground">Episodes</h2>
+      <Skeleton className="h-4 w-20 rounded" />
+    </div>
+    {chips > 0 && (
+      <div className={SEASON_CHIP_ROW_CLASS}>
+        {[...Array(chips)].map((_, i) => (
+          <Skeleton key={i} className="h-9 w-24 rounded-lg shrink-0" />
+        ))}
+      </div>
+    )}
+    <EpisodeGridSkeleton />
+  </section>
+);
 
 const DetailSkeleton: React.FC = () => {
+  const params = useParams();
+  const isTv = params?.media_type === "tv";
+
   return (
-    <div className="relative min-h-screen w-full bg-background text-white selection:bg-blue-600 selection:text-white pb-10 md:pb-20">
-      {/* Cinematic Background Backdrop (matches HeroBackdrop) */}
-      <div className="absolute inset-0 w-full h-[58vh] md:h-[80vh] lg:h-screen overflow-hidden bg-background">
-        <div className="w-full h-full bg-white/[0.03] animate-pulse" />
-        <div className="absolute bottom-0 w-full h-1/2 bg-linear-to-t from-background via-background/30 md:via-background/50 to-transparent" />
-      </div>
+    <div className="relative min-h-screen w-full bg-background text-foreground pb-24 lg:pb-16">
+      <DetailHeroSkeleton />
+      <DetailSectionNavSkeleton count={isTv ? 4 : 3} />
 
-      {/* Volume Control Button Placeholder (matches HeroBackdrop) */}
-      <div className="absolute md:top-10 md:right-8 top-7 right-6 z-50">
-        <Skeleton className="size-12 lg:size-14 rounded-full border border-white/10" />
-      </div>
-
-      {/* Hero Section: Poster & Main Info (matches DetailHero) */}
-      <div className="relative z-10 container mx-auto px-6 lg:px-20 pt-[45vh] md:pt-[60vh] lg:pt-[642px] flex flex-col items-start text-left lg:flex-row gap-8 lg:gap-20 min-h-[75vh] md:min-h-[90vh] lg:min-h-[95vh] pb-10">
-        {/* Poster */}
-        <div className="w-32 md:w-48 lg:w-64 shrink-0">
-          <div className="relative aspect-2/3 w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_40px_80px_-15px_rgba(0,0,0,0.8)]">
-            <Skeleton className="w-full h-full rounded-none" />
-          </div>
-        </div>
-
-        {/* Info Content */}
-        <div className="flex-1 max-w-3xl space-y-6 md:space-y-8 w-full">
-          <div className="space-y-4">
-            {/* Metadata Badges Row */}
-            <div className="flex flex-wrap items-center justify-start gap-3">
-              <Skeleton className="h-5 w-14 rounded-full" />
-              <Skeleton className="h-3.5 w-10 rounded" />
-              <Skeleton className="h-5 w-12 rounded" />
-              <Skeleton className="h-3.5 w-11 rounded" />
-            </div>
-
-            {/* Title */}
-            <Skeleton className="h-9 md:h-11 lg:h-12 w-3/4 max-w-xl rounded-lg" />
-
-            {/* Tagline */}
-            <Skeleton className="h-5 md:h-6 w-1/2 max-w-md rounded-md" />
-
-            {/* Genres */}
-            <div className="flex flex-wrap items-center justify-start gap-2">
-              <Skeleton className="h-6 w-18 rounded-full" />
-              <Skeleton className="h-6 w-22 rounded-full" />
-              <Skeleton className="h-6 w-16 rounded-full" />
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center justify-start gap-3">
-            <Skeleton className="h-12 w-40 rounded-full" />
-            <Skeleton className="size-11 lg:size-12 rounded-full" />
-          </div>
-
-          {/* Storyline */}
-          <div className="space-y-3 max-w-2xl">
-            <div className="flex items-center justify-start gap-3">
-              <Skeleton className="h-3 w-20 rounded" />
-              <div className="h-px flex-1 bg-white/10 hidden lg:block" />
-            </div>
-            <div className="space-y-2.5">
-              <Skeleton className="h-4 md:h-5 w-full rounded" />
-              <Skeleton className="h-4 md:h-5 w-11/12 rounded" />
-              <Skeleton className="h-4 md:h-5 w-4/5 rounded" />
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Main Casting Section (matches CastSlider & CastCard) */}
-      <div className="relative z-10 mt-12 md:mt-24">
-        <section className="ps-8! lg:ps-24! md:py-6 pb-6 relative z-10 overflow-hidden space-y-8 md:space-y-12">
-          <div className="flex justify-between pe-8! lg:pe-24! items-end mb-8 border-b border-white/5 pb-4 md:pb-6">
-            <div className="space-y-1 md:space-y-2">
-              <Skeleton className="h-3 w-28 rounded" />
-              <Skeleton className="h-7 md:h-12 w-48 md:w-64 rounded-lg" />
-            </div>
-            <div className="hidden md:flex items-center gap-2">
-              <Skeleton className="w-12 h-12 rounded-full" />
-              <Skeleton className="w-12 h-12 rounded-full" />
-            </div>
-          </div>
-
-          <div className="flex gap-4 md:gap-6 overflow-hidden">
-            {[...Array(7)].map((_, i) => (
-              <div
-                key={i}
-                className="w-[140px] sm:w-[160px] md:w-[175px] lg:w-[190px] shrink-0 space-y-4 pb-10"
-              >
-                <Skeleton className="aspect-4/5 w-full rounded-2xl border border-white/5" />
-                <Skeleton className="h-4 w-3/4 rounded" />
-              </div>
-            ))}
-          </div>
-        </section>
-      </div>
-
-      {/* Related Media Section (matches RelatedMedia) */}
-      <div className="relative z-10 mt-12 md:mt-24">
-        <SliderSkeleton />
+      <div className="pt-2 md:pt-4">
+        {isTv && <EpisodeSectionSkeleton />}
+        <AvatarRowSkeleton title="Cast" className={DETAIL_ROW_CLASS} />
+        <SliderSkeleton title="More like this" className={DETAIL_ROW_CLASS} />
       </div>
     </div>
   );

@@ -1,17 +1,16 @@
 "use client";
 
 import { ANIME_SERVERS, type AnimeServer } from "@/features/anime/constants/anime";
-import { buttonVariants } from "@/shared/components/ui/button";
 import { ScrollArea } from "@/shared/components/ui/scroll-area";
 import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/shared/components/ui/sheet";
+  Popover,
+  PopoverContent,
+  PopoverDescription,
+  PopoverTitle,
+  PopoverTrigger,
+} from "@/shared/components/ui/popover";
 import { cn } from "@/shared/lib/utils";
-import { Server } from "lucide-react";
+import { Check, Server } from "lucide-react";
 import React, { useState } from "react";
 
 interface AnimeServerSwitcherProps {
@@ -26,113 +25,77 @@ const AnimeServerSwitcher: React.FC<AnimeServerSwitcherProps> = ({
   const [open, setOpen] = useState(false);
 
   return (
-    <Sheet open={open} onOpenChange={setOpen}>
-      <SheetTrigger
-        className={cn(
-          buttonVariants({ variant: "outline" }),
-          "bg-black border-white/10 text-white hover:bg-zinc-900 h-11 px-3 rounded-lg gap-2 shadow-xl hover:border-blue-500/50 transition-all",
-        )}
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        title="Change server"
+        className="flex h-10 min-w-10 items-center justify-center gap-2 rounded-full px-3.5 transition-colors hover:bg-white/10 cursor-pointer text-foreground"
       >
-        <Server className="w-4 h-4 text-blue-400" />
-        <span className="hidden sm:inline font-black uppercase tracking-widest text-[10px]">
-          {currentServer.name} ({currentServer.lang})
+        <Server className="size-4 text-muted-foreground" />
+        <span className="hidden sm:inline-flex items-center gap-1.5 text-sm font-semibold">
+          {currentServer.name}
+          <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-bold uppercase text-muted-foreground">
+            {currentServer.lang}
+          </span>
         </span>
-      </SheetTrigger>
-      <SheetContent
-        side="right"
-        className="bg-zinc-950 border-l border-white/10 text-white w-full! md:w-[480px]! p-0 flex flex-col gap-0"
-      >
-        <SheetHeader className="p-6 pb-4 border-b border-white/5 bg-linear-to-b from-white/1 to-transparent shrink-0">
-          <div className="flex items-center justify-between">
-            <SheetTitle className="text-white text-xl font-black tracking-tighter flex items-center gap-2.5">
-              <div className="p-1.5 bg-blue-600/10 rounded-lg border border-blue-500/20">
-                <Server className="w-4 h-4 text-blue-500" />
-              </div>
-              Streaming Servers
-            </SheetTitle>
-          </div>
-          <p className="text-white/30 text-[9px] font-black uppercase tracking-[0.2em] mt-1.5">
-            Select a server & language
-          </p>
-        </SheetHeader>
+      </PopoverTrigger>
+      <PopoverContent className="dark max-h-[min(70vh,520px)] w-[min(360px,calc(100vw-24px))]">
+        <div className="flex shrink-0 flex-col gap-1 border-b border-white/10 p-4">
+          <PopoverTitle>Servers</PopoverTitle>
+          <PopoverDescription>
+            Pick a server and language. If a stream won&apos;t load, try another one.
+          </PopoverDescription>
+        </div>
 
-        <ScrollArea className="flex-1 min-h-0">
-          <div className="flex flex-col gap-2 p-6">
+        <ScrollArea className="flex min-h-0 flex-1 flex-col">
+          <ul className="flex flex-col gap-2 p-3">
             {ANIME_SERVERS.map((server) => {
               const isActive = currentServer.id === server.id;
               return (
-                <button
-                  key={server.id}
-                  onClick={() => {
-                    onServerChange(server);
-                    setOpen(false);
-                  }}
-                  className={cn(
-                    "group relative flex items-center justify-between p-3.5 rounded-lg border transition-all duration-300 active:scale-[0.98]",
-                    isActive
-                      ? "bg-blue-600/80 border-blue-400 text-white shadow-lg shadow-blue-600/20 backdrop-blur-sm"
-                      : "bg-black border-white/5 text-white/60 hover:bg-zinc-900 hover:border-white/10 hover:text-white",
-                  )}
-                >
-                  <div className="flex items-center gap-3">
-                    <div
+                <li key={server.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onServerChange(server);
+                      setOpen(false);
+                    }}
+                    aria-current={isActive ? "true" : undefined}
+                    className={cn(
+                      "flex w-full items-center gap-3 rounded-lg border p-3 text-left transition-colors cursor-pointer",
+                      isActive
+                        ? "border-primary bg-muted"
+                        : "border-border bg-card hover:bg-muted",
+                    )}
+                  >
+                    <span
                       className={cn(
-                        "p-2 rounded-lg transition-colors duration-300",
-                        isActive ? "bg-white/10" : "bg-white/5 group-hover:bg-white/10",
+                        "flex size-9 shrink-0 items-center justify-center rounded-lg",
+                        isActive ? "bg-primary text-white" : "bg-muted text-muted-foreground",
                       )}
                     >
-                      <Server
-                        className={cn(
-                          "w-4 h-4",
-                          isActive ? "text-white" : "text-blue-500",
-                        )}
-                      />
-                    </div>
-                    <div className="flex flex-col items-start">
-                      <div className="flex items-center gap-2">
-                        <p className="text-[13px] font-black tracking-tight uppercase">
+                      <Server className="size-4" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="flex items-center gap-2">
+                        <span className="text-sm font-bold text-foreground">
                           {server.name}
-                        </p>
-                        <span className={cn(
-                          "px-1.5 py-0.5 rounded text-[8px] font-black uppercase tracking-tighter border",
-                          isActive 
-                            ? "bg-white/20 border-white/20 text-white" 
-                            : "bg-blue-500/10 border-blue-500/20 text-blue-500"
-                        )}>
-                          {server.lang}
                         </span>
-                      </div>
-                      <p
-                        className={cn(
-                          "text-[9px] font-bold uppercase tracking-widest mt-0.5",
-                          isActive ? "text-white/70" : "text-white/20",
-                        )}
-                      >
-                        {isActive ? "Currently Streaming" : "High Speed Link"}
-                      </p>
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    {isActive ? (
-                      <div className="flex items-center gap-1.5 px-2 py-0.5 bg-white/10 rounded-md border border-white/10">
-                        <div className="w-1 h-1 rounded-full bg-white animate-pulse" />
-                        <span className="text-[7px] font-black uppercase tracking-tighter">
-                          Active
-                        </span>
-                      </div>
-                    ) : (
-                      <div className="w-6 h-6 rounded-md border border-white/5 flex items-center justify-center group-hover:border-white/10 transition-all">
-                        <div className="w-0.5 h-0.5 rounded-full bg-white/20 group-hover:bg-blue-500" />
-                      </div>
-                    )}
-                  </div>
-                </button>
+                          <span className="rounded bg-muted px-1.5 py-0.5 text-[11px] font-bold uppercase text-muted-foreground">
+                            {server.lang}
+                          </span>
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {isActive ? "Now playing" : "Switch to this server"}
+                      </span>
+                    </span>
+                    {isActive && <Check className="size-5 shrink-0 text-primary" />}
+                  </button>
+                </li>
               );
             })}
-          </div>
+          </ul>
         </ScrollArea>
-      </SheetContent>
-    </Sheet>
+      </PopoverContent>
+    </Popover>
   );
 };
 

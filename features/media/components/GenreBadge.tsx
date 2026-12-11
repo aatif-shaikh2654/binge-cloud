@@ -14,13 +14,13 @@ export const GenreBadge: React.FC<GenreBadgeProps> = ({
   className,
 }) => {
   const baseStyle =
-    "inline-flex items-center justify-center uppercase text-[9px] lg:text-[10px] font-black tracking-wider px-2 py-0.5 rounded transition-all duration-300 select-none";
+    "inline-flex items-center justify-center text-xs font-semibold px-2 py-0.5 rounded-md transition-colors duration-200 select-none";
 
   const normalStyle =
-    "border border-white/15 text-white/70 bg-white/[0.03] backdrop-blur-xs shadow-xs";
+    "bg-muted text-foreground/80";
 
   const interactiveStyle =
-    "hover:bg-white hover:text-black hover:border-white hover:scale-105 active:scale-95 hover:shadow-[0_0_12px_rgba(255,255,255,0.35)] cursor-pointer";
+    "hover:bg-foreground hover:text-background cursor-pointer";
 
   if (href) {
     return (

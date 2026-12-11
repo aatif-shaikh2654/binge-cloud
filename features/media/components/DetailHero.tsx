@@ -1,28 +1,155 @@
 "use client";
 import { TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
 import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
-import { getMovieVideos } from "@/features/media/services/all.service";
-import { useHistoryStore } from "@/features/history/store/useHistoryStore";
+import { fetchMovieLogo, getMovieVideos } from "@/features/media/services/all.service";
+import { type HistoryItem, useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { useWatchlistStore } from "@/features/watchlist/store/useWatchlistStore";
 import { type MediaType } from "@/shared/types/common";
 import { type TMDBMovie } from "@/features/media/types/tmdb";
-import ZoomableImage from "@/shared/components/feedback/ZoomableImage";
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
-import {
-  Bookmark,
-  ChevronDown,
-  ChevronUp,
-  Play,
-  Plus,
-  Star,
-} from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Bookmark, ChevronDown, ChevronUp, ListVideo, Play, Plus, Star } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import React, { useEffect, useState } from "react";
 import { FaPlay } from "react-icons/fa";
 import { toast } from "sonner";
 import HeroBackdrop from "./HeroBackdrop";
 import GenreBadge from "@/features/media/components/GenreBadge";
+
+/* ------------------------------------------------------------------ */
+/* Building blocks shared with the anime detail hero                   */
+/* ------------------------------------------------------------------ */
+
+/** Section wrapper for the split hero: artwork right, info panel left. */
+export const DETAIL_HERO_CLASS =
+  "relative w-full overflow-hidden bg-background lg:min-h-[min(calc(100vh-4rem),820px)] lg:flex lg:items-center";
+export const DETAIL_HERO_PANEL_CLASS =
+  "relative z-10 w-full max-w-2xl flex flex-col gap-4 px-6 lg:px-20 pt-[34vh] md:pt-[42vh] lg:pt-16 pb-8 lg:pb-16";
+
+/** Vertical rhythm for slider rows on the detail pages (overrides BaseSwiperSlider's py). */
+export const DETAIL_ROW_CLASS = "py-6! md:py-8!";
+
+export const formatRuntime = (minutes: number) => {
+  if (!minutes || minutes <= 0) return null;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (h === 0) return `${m}m`;
+  return m === 0 ? `${h}h` : `${h}h ${m}m`;
+};
+
+export const getHistoryProgress = (item?: HistoryItem) =>
+  item?.currentTime && item.duration
+    ? Math.min(100, Math.max(0, (item.currentTime / item.duration) * 100))
+    : 0;
+
+export const scrollToSection = (id: string) => {
+  document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+};
+
+export const HeroOverview: React.FC<{ text: string }> = ({ text }) => {
+  const [expanded, setExpanded] = useState(false);
+  const isLong = text.length > 220;
+
+  return (
+    <div className="max-w-xl">
+      <p
+        className={cn(
+          "text-sm lg:text-base text-muted-foreground font-medium leading-relaxed whitespace-pre-line",
+          !expanded && "line-clamp-3",
+        )}
+      >
+        {text}
+      </p>
+      {isLong && (
+        <button
+          type="button"
+          onClick={() => setExpanded((v) => !v)}
+          aria-expanded={expanded}
+          className="mt-1.5 inline-flex items-center gap-1 text-sm font-semibold text-foreground hover:text-primary transition-colors cursor-pointer"
+        >
+          {expanded ? "Show less" : "Read more"}
+          {expanded ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
+        </button>
+      )}
+    </div>
+  );
+};
+
+interface HeroPlayLinkProps {
+  href: string;
+  onClick: React.MouseEventHandler<HTMLAnchorElement>;
+  resumable: boolean;
+  label: string;
+}
+
+export const HeroPlayLink: React.FC<HeroPlayLinkProps> = ({ href, onClick, resumable, label }) => (
+  <Link
+    href={href}
+    onClick={onClick}
+    className="h-12 px-7 rounded-lg bg-foreground text-background font-bold text-base flex items-center gap-2.5 hover:bg-foreground/85 transition-colors"
+  >
+    {resumable ? <Play className="size-5 fill-current" /> : <FaPlay className="size-4" />}
+    {label}
+  </Link>
+);
+
+export const HeroSecondaryButton: React.FC<{
+  onClick: () => void;
+  icon: React.ElementType;
+  label: string;
+}> = ({ onClick, icon: Icon, label }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="h-12 px-6 rounded-lg bg-muted text-foreground font-semibold text-base flex items-center gap-2.5 hover:bg-foreground/10 transition-colors cursor-pointer"
+  >
+    <Icon className="size-5" />
+    {label}
+  </button>
+);
+
+export const HeroWatchlistButton: React.FC<{ inWatchlist: boolean; onClick: () => void }> = ({
+  inWatchlist,
+  onClick,
+}) => (
+  <Button
+    variant="ghost"
+    onClick={onClick}
+    aria-label={inWatchlist ? "Remove from My List" : "Add to My List"}
+    title={inWatchlist ? "Remove from My List" : "Add to My List"}
+    className={cn(
+      "size-12 rounded-lg! border-2 transition-colors",
+      inWatchlist
+        ? "border-primary bg-primary text-white hover:bg-blue-700 hover:text-white"
+        : "border-border text-foreground hover:bg-muted",
+    )}
+  >
+    {inWatchlist ? <Bookmark className="size-5 fill-current" /> : <Plus className="size-5" />}
+  </Button>
+);
+
+/** Thin resume bar shown under the actions when there is saved progress. */
+export const HeroResumeProgress: React.FC<{ progress: number; label?: string | null }> = ({
+  progress,
+  label,
+}) => {
+  if (progress <= 0) return null;
+  return (
+    <div className="flex items-center gap-3 w-full max-w-sm">
+      <div className="h-1 flex-1 rounded-full bg-muted overflow-hidden">
+        <div className="h-full bg-primary" style={{ width: `${progress}%` }} />
+      </div>
+      <span className="text-xs font-semibold text-muted-foreground shrink-0">
+        {label ? `${label} · ` : ""}
+        {Math.round(progress)}% watched
+      </span>
+    </div>
+  );
+};
+
+/* ------------------------------------------------------------------ */
 
 interface DetailHeroProps {
   details: TMDBMovie;
@@ -31,7 +158,6 @@ interface DetailHeroProps {
 
 const DetailHero: React.FC<DetailHeroProps> = ({ details, tmdbType }) => {
   const { toggleWatchlist, isInWatchlist } = useWatchlistStore();
-  const [isDescExpanded, setIsDescExpanded] = useState(false);
   const { handleWatchClick } = useWatchNavigation();
   const history = useHistoryStore((state) => state.history);
 
@@ -69,6 +195,15 @@ const DetailHero: React.FC<DetailHeroProps> = ({ details, tmdbType }) => {
     };
   }, [details.id, tmdbType]);
 
+  // Title logo (shown in dark mode; most TMDB logos are light artwork)
+  const { data: logoPath, isPending: isLogoPending } = useQuery({
+    queryKey: ["media-logo", tmdbType, details.id],
+    queryFn: async () => (await fetchMovieLogo(details.id, tmdbType)) ?? null,
+    initialData: details.logo_path || undefined,
+    staleTime: Infinity,
+    enabled: !!details.id,
+  });
+
   const inWatchlist = isInWatchlist(details.id, tmdbType);
 
   const historyItem = history.find(
@@ -89,11 +224,15 @@ const DetailHero: React.FC<DetailHeroProps> = ({ details, tmdbType }) => {
       toast.success(`Added to Watchlist`);
     }
   };
+
+  const title = details.title || details.name || "";
   const releaseYear = new Date(
     details?.release_date || details?.first_air_date || "",
   ).getFullYear();
-  const rating = details?.vote_average ? details.vote_average.toFixed(1) : "0";
-  const runtime = details?.runtime || details?.episode_run_time?.[0] || 0;
+  const rating = details?.vote_average ? details.vote_average.toFixed(1) : null;
+  const runtime = formatRuntime(details?.runtime || details?.episode_run_time?.[0] || 0);
+  const isTv = tmdbType === "tv";
+  const seasonCount = details.number_of_seasons ?? details.seasons?.filter((s) => s.season_number > 0).length;
 
   const watchUrl = isResumable
     ? `/${tmdbType}/watch?id=${details.id}${
@@ -104,73 +243,75 @@ const DetailHero: React.FC<DetailHeroProps> = ({ details, tmdbType }) => {
     : `/${tmdbType}/watch?id=${details.id}`;
 
   const resumeText = isResumable
-    ? tmdbType === "tv"
+    ? isTv
       ? `Resume S${historyItem.season} E${historyItem.episode}`
-      : "Resume Watching"
-    : "Watch Now";
+      : "Resume"
+    : "Play";
+
+  const showLogo = !!logoPath;
 
   return (
-    <>
+    <section className={DETAIL_HERO_CLASS}>
       <HeroBackdrop details={details} videoKeys={videoKeys} />
-      {/* Hero Section: Poster & Main Info */}
-      <div className="relative z-10 container mx-auto px-6 lg:px-20 pt-[45vh] md:pt-[60vh] lg:pt-[642px] flex flex-col items-start text-left lg:flex-row gap-8 lg:gap-20 min-h-[75vh] md:min-h-[90vh] lg:min-h-[95vh] pb-10">
-        {/* Mute Button (Top Right) */}
 
-        {/* Poster - More subtle animation */}
-        <div className="w-32 md:w-48 lg:w-64 shrink-0 animate-in fade-in slide-in-from-bottom-5 duration-1000">
-          <div className="relative aspect-2/3 w-full rounded-2xl overflow-hidden border border-white/10 shadow-[0_40px_80px_-15px_rgba(0,0,0,0.8)] transition-all duration-700 hover:scale-[1.02] hover:border-white/20 group">
-            {details.poster_path && (
-              <ZoomableImage
-                src={`${TMDB_IMAGE_BASE_URL}/w500${details.poster_path}`}
-                originalImageSrc={`${TMDB_IMAGE_BASE_URL}/original${details.poster_path}`}
-                alt={details.title || details.name || "Poster"}
-                fill
-                sizes="256px"
-                imageClassName="object-cover group-hover:scale-105"
-              />
-            )}
-            <div className="absolute inset-0 bg-linear-to-t from-black/60 via-transparent to-transparent pointer-events-none" />
-          </div>
+      <div className={DETAIL_HERO_PANEL_CLASS}>
+        {/* Badge line */}
+        <div className="flex flex-wrap items-center gap-2.5 text-xs font-bold">
+          <span className="bg-primary text-white px-2 py-0.5 rounded font-black tracking-wide">
+            {isTv ? "SERIES" : "MOVIE"}
+          </span>
+          {details.status && (
+            <span className="text-foreground/80">{details.status}</span>
+          )}
         </div>
 
-        {/* Info Content - staggered feel with slide-up */}
-        <div className="flex-1 max-w-3xl space-y-6 md:space-y-8 animate-in fade-in slide-in-from-bottom-10 duration-1000 delay-200 fill-mode-backwards w-full">
-          <div className="space-y-4">
-            <div className="flex flex-wrap items-center justify-start gap-3">
-              {rating && parseFloat(rating) > 0 && (
-                <div className="flex items-center gap-1.5 px-2.5 py-0.5 bg-yellow-500/10 border border-yellow-500/20 rounded-full text-yellow-500 text-[10px] font-black uppercase tracking-wider">
-                  <Star className="w-3 h-3 fill-yellow-500" />
-                  {rating}
-                </div>
-              )}
-              {!isNaN(releaseYear) && (
-                <span className="text-white/60 text-[10px] font-black uppercase tracking-widest">
-                  {releaseYear}
-                </span>
-              )}
-              <span className="text-white/60 text-[10px] font-black tracking-widest px-1.5 py-0.5 border border-white/10 rounded">
-                {tmdbType === "movie" ? "Movie" : "TV"}
-              </span>
-              {runtime > 0 && (
-                <span className="text-white/60 text-[10px] font-black uppercase tracking-widest">
-                  {runtime}m
-                </span>
-              )}
+        {/* Title / logo */}
+        <div className="min-h-[56px] lg:min-h-[96px] flex items-end">
+          {showLogo && (
+            <div className="relative hidden dark:block w-[220px] lg:w-[340px] aspect-3/1">
+              <Image
+                src={`${TMDB_IMAGE_BASE_URL}/original${logoPath}`}
+                alt=""
+                fill
+                sizes="(max-width: 1024px) 220px, 340px"
+                className="object-contain object-left-bottom animate-in fade-in duration-500"
+                priority
+              />
             </div>
-
-            {/* Reduced Font Sizes */}
-            <h1 className="text-3xl md:text-4xl lg:text-5xl font-black! tracking-tight leading-[1.05] drop-shadow-2xl text-white/95">
-              {details.title || details.name}
-            </h1>
-
-            {details.tagline && (
-              <p className="text-lg md:text-xl font-medium text-white/60 italic max-w-2xl leading-relaxed">
-                {details.tagline}
-              </p>
+          )}
+          <h1
+            className={cn(
+              "text-4xl lg:text-6xl font-black text-foreground tracking-tight leading-[0.95] text-balance",
+              showLogo && "dark:sr-only",
+              isLogoPending && "dark:opacity-0",
             )}
+          >
+            {title}
+          </h1>
+        </div>
 
-            <div className="flex flex-wrap items-center justify-start gap-2">
-              {details.genres?.map((genre) => {
+        {/* Meta row */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm font-semibold text-muted-foreground">
+          {rating && (
+            <span className="flex items-center gap-1.5 text-good font-black">
+              <Star className="size-4 fill-current" />
+              {rating}
+            </span>
+          )}
+          {!isNaN(releaseYear) && <span>{releaseYear}</span>}
+          {isTv
+            ? !!seasonCount && (
+                <span>
+                  {seasonCount} {seasonCount === 1 ? "season" : "seasons"}
+                </span>
+              )
+            : runtime && <span>{runtime}</span>}
+          {isTv && details.number_of_episodes ? (
+            <span>{details.number_of_episodes} episodes</span>
+          ) : null}
+          {details.genres && details.genres.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {details.genres.slice(0, 3).map((genre) => {
                 const genreSlug = genre.name.toLowerCase().replace(/\s+/g, "-");
                 const pathType = tmdbType === "movie" ? "movie" : "series";
                 return (
@@ -182,76 +323,41 @@ const DetailHero: React.FC<DetailHeroProps> = ({ details, tmdbType }) => {
                 );
               })}
             </div>
-          </div>
-
-          {/* Action Buttons - Slightly smaller */}
-          <div className="flex flex-wrap items-center justify-start gap-3">
-            <Link href={watchUrl} onClick={handleWatchClick}>
-              <Button
-                variant={isResumable ? "premiumBlue" : "premium"}
-                size="xl"
-                className="h-12 text-sm px-6 lg:text-base lg:h-12 lg:px-6"
-              >
-                {isResumable ? (
-                  <Play className="w-4 h-4 lg:w-5 lg:h-5 fill-current" />
-                ) : (
-                  <FaPlay fill="#000" className="w-4 h-4 lg:w-5 lg:h-5" />
-                )}
-                {resumeText}
-              </Button>
-            </Link>
-            <Button
-              variant={inWatchlist ? "premium" : "glass"}
-              size="icon-xl"
-              className={cn(
-                "size-11 lg:size-12 transition-all duration-300",
-                inWatchlist && "bg-white text-black hover:bg-white/90",
-              )}
-              onClick={handleWatchlistToggle}
-            >
-              {inWatchlist ? (
-                <Bookmark className="w-4 h-4 lg:w-5 lg:h-5 fill-black" />
-              ) : (
-                <Plus className="w-4 h-4 lg:w-5 lg:h-5" />
-              )}
-            </Button>
-          </div>
-
-          {details.overview && (
-            <div className="space-y-3 max-w-2xl">
-              <h3 className="text-[10px] font-black uppercase tracking-[0.3em] text-white/40 flex items-center justify-start gap-3">
-                Storyline
-                <div className="h-px flex-1 bg-white/10 hidden lg:block" />
-              </h3>
-              <p
-                className={cn(
-                  "text-sm md:text-lg text-white/80 leading-relaxed font-medium transition-all duration-300",
-                  isDescExpanded ? "" : "line-clamp-4",
-                )}
-              >
-                {details.overview}
-              </p>
-              {details.overview.length > 250 && (
-                <button
-                  onClick={() => setIsDescExpanded(!isDescExpanded)}
-                  className="flex items-center gap-1.5 text-blue-500 hover:text-blue-400 font-extrabold text-sm transition-colors cursor-pointer"
-                >
-                  {isDescExpanded ? (
-                    <>
-                      Show Less <ChevronUp className="w-4 h-4" />
-                    </>
-                  ) : (
-                    <>
-                      Read More <ChevronDown className="w-4 h-4" />
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
           )}
         </div>
+
+        {details.tagline && (
+          <p className="text-base font-semibold italic text-foreground/80 max-w-xl">
+            {details.tagline}
+          </p>
+        )}
+
+        {details.overview && <HeroOverview text={details.overview} />}
+
+        {/* Actions */}
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <HeroPlayLink
+            href={watchUrl}
+            onClick={handleWatchClick}
+            resumable={isResumable}
+            label={resumeText}
+          />
+          {isTv && details.seasons && details.seasons.length > 0 && (
+            <HeroSecondaryButton
+              onClick={() => scrollToSection("episodes")}
+              icon={ListVideo}
+              label="Episodes"
+            />
+          )}
+          <HeroWatchlistButton inWatchlist={inWatchlist} onClick={handleWatchlistToggle} />
+        </div>
+
+        <HeroResumeProgress
+          progress={getHistoryProgress(historyItem)}
+          label={isTv && historyItem ? `S${historyItem.season} E${historyItem.episode}` : null}
+        />
       </div>
-    </>
+    </section>
   );
 };
 

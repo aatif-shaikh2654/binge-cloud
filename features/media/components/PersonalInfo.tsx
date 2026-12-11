@@ -7,70 +7,41 @@ interface PersonalInfoProps {
   formatDate: (dateStr: string | null) => string;
 }
 
+/** Key facts shown in the person header band. */
 export default function PersonalInfo({ person, age, formatDate }: PersonalInfoProps) {
+  const facts: { label: string; value: React.ReactNode }[] = [
+    { label: "Known For", value: person.known_for_department || "Acting" },
+  ];
+
+  if (person.birthday) {
+    facts.push({
+      label: "Born",
+      value: `${formatDate(person.birthday)}${age && !person.deathday ? ` (age ${age})` : ""}`,
+    });
+  }
+  if (person.place_of_birth) {
+    facts.push({ label: "Birth Place", value: person.place_of_birth });
+  }
+  if (person.deathday) {
+    facts.push({
+      label: "Died",
+      value: `${formatDate(person.deathday)}${age ? ` (age ${age})` : ""}`,
+    });
+  }
+  if (person.popularity !== undefined) {
+    facts.push({ label: "Popularity", value: person.popularity.toFixed(1) });
+  }
+
   return (
-    <div className="border-t border-white/10 pt-8 space-y-4">
-      <h2 className="text-xl font-extrabold tracking-tight">Personal Info</h2>
-      <div className="flex flex-wrap gap-x-12 gap-y-6 pt-2">
-        {/* Known For */}
-        <div className="space-y-1">
-          <span className="text-[10px] font-black uppercase tracking-wider text-blue-500">
-            Known For
-          </span>
-          <p className="text-base font-extrabold text-white/95 leading-none">
-            {person.known_for_department || "Acting"}
-          </p>
+    <dl className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4 border-t border-border pt-5">
+      {facts.map((fact) => (
+        <div key={fact.label} className="min-w-0">
+          <dt className="text-xs font-semibold text-muted-foreground">{fact.label}</dt>
+          <dd className="mt-1 text-sm md:text-base font-bold text-foreground leading-snug break-words">
+            {fact.value}
+          </dd>
         </div>
-
-        {/* Born */}
-        {person.birthday && (
-          <div className="space-y-1">
-            <span className="text-[10px] font-black uppercase tracking-wider text-blue-500">
-              Born
-            </span>
-            <p className="text-base font-extrabold text-white/95 leading-none">
-              {formatDate(person.birthday)}
-              {age && !person.deathday && ` (Age ${age})`}
-            </p>
-          </div>
-        )}
-
-        {/* Birth Place */}
-        {person.place_of_birth && (
-          <div className="space-y-1 max-w-full sm:max-w-xs">
-            <span className="text-[10px] font-black uppercase tracking-wider text-blue-500">
-              Birth Place
-            </span>
-            <p className="text-base font-extrabold text-white/95 leading-snug break-words">
-              {person.place_of_birth}
-            </p>
-          </div>
-        )}
-
-        {/* Popularity */}
-        {person.popularity !== undefined && (
-          <div className="space-y-1">
-            <span className="text-[10px] font-black uppercase tracking-wider text-blue-500">
-              Popularity
-            </span>
-            <p className="text-base font-extrabold text-white/95 leading-none">
-              {person.popularity.toFixed(1)}
-            </p>
-          </div>
-        )}
-
-        {/* Died */}
-        {person.deathday && (
-          <div className="space-y-1">
-            <span className="text-[10px] font-black uppercase tracking-wider text-red-500">
-              Died
-            </span>
-            <p className="text-base font-extrabold text-white/95 leading-none">
-              {formatDate(person.deathday)}
-            </p>
-          </div>
-        )}
-      </div>
-    </div>
+      ))}
+    </dl>
   );
 }

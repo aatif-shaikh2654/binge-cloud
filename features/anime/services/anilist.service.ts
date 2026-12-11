@@ -94,7 +94,7 @@ const fetchAniList = async <T extends AniListResponse | AniListDetailResponse>(
     if (isServer && !isNoCache) {
       const cached = serverCache.get(cacheKey);
       if (cached) {
-        console.warn("AniList network error, serving stale cache for:", query.slice(0, 40));
+        console.warn("Anime service network error, serving stale cache for:", query.slice(0, 40));
         return cached.data as T;
       }
     }
@@ -108,14 +108,14 @@ const fetchAniList = async <T extends AniListResponse | AniListDetailResponse>(
     if (response.status === 429 && isServer && !isNoCache) {
       const cached = serverCache.get(cacheKey);
       if (cached) {
-        console.warn("AniList 429 rate limit hit, serving stale cache for:", query.slice(0, 40));
+        console.warn("Anime service rate limit hit, serving stale cache for:", query.slice(0, 40));
         return cached.data as T;
       }
     }
 
     const message =
       data?.errors?.[0]?.message ||
-      `AniList request failed with status ${response.status}`;
+      `Anime request failed with status ${response.status}`;
     throw new Error(message);
   }
 

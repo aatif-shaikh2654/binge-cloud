@@ -7,13 +7,14 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/shared/components/ui/card";
 import { Input } from "@/shared/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useMutation } from "@tanstack/react-query";
-import { ArrowRight, Eye, EyeOff, Loader2, Lock, Mail, X } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail, X } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
@@ -93,70 +94,70 @@ export default function SignupForm({ onClose, onLoginClick }: SignupFormProps) {
   };
 
   return (
-    <Card className="w-full max-w-md border-white/5 bg-black/40 backdrop-blur-2xl shadow-[0_0_50px_rgba(0,0,0,0.8)] rounded-2xl relative overflow-hidden group/signup">
-      {/* Dynamic Glow Effect */}
-      <div className="absolute -top-[30%] -left-[30%] w-[60%] h-[60%] bg-blue-500/10 rounded-full blur-[50px] pointer-events-none group-hover/signup:bg-blue-500/15 transition-all duration-700" />
-      <div className="absolute -bottom-[30%] -right-[30%] w-[60%] h-[60%] bg-indigo-500/10 rounded-full blur-[50px] pointer-events-none group-hover/signup:bg-indigo-500/15 transition-all duration-700" />
-
-      {/* Close Button */}
-      {onClose && (
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-4 top-4 text-zinc-400 hover:text-white transition-colors cursor-pointer z-20 size-8 rounded-full flex items-center justify-center hover:bg-white/10 outline-none"
-        >
-          <X className="size-5" />
-        </button>
-      )}
-
-      <CardHeader className="space-y-2 relative z-10 pt-8 px-8">
-        <div className="flex justify-center mb-2">
-          <div className="size-22 flex items-center justify-center overflow-hidden relative">
+    <Card className="w-full max-w-md gap-0 py-0 rounded-3xl border-foreground/10 bg-popover shadow-[0_30px_80px_-20px_rgba(0,0,0,0.6)]">
+      <CardHeader className="relative flex flex-col items-center gap-0 px-7 pt-10 pb-0 text-center">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 -top-28 h-64 bg-[radial-gradient(ellipse_at_center,color-mix(in_srgb,var(--primary)_40%,transparent),transparent_70%)]"
+        />
+        <span className="relative mb-5 flex size-14 items-center justify-center rounded-2xl bg-background/60 shadow-lg ring-1 ring-foreground/10 backdrop-blur">
+          <span className="relative size-9">
             <Image
               src="/favicon/apple-touch-icon.png"
-              alt="Logo"
+              alt=""
               fill
-              sizes="48px"
-              className="object-contain p-2 brightness-110 drop-shadow-[0_0_10px_rgba(37,99,235,0.4)]"
+              sizes="36px"
+              className="object-contain"
             />
-          </div>
+          </span>
+        </span>
+        <div className="relative flex flex-col items-center gap-1.5">
+          <CardTitle className="text-2xl">Create your account</CardTitle>
+          <CardDescription className="max-w-xs">
+            Save titles, track progress and pick up anywhere.
+          </CardDescription>
         </div>
-        <CardTitle className="text-2xl font-bold tracking-tight text-center text-white">
-          Create an Account
-        </CardTitle>
-        <CardDescription className="text-center text-zinc-400 text-sm">
-          Join Binge Cloud to explore the ultimate cinematic library
-        </CardDescription>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="absolute right-4 top-4 size-9 rounded-full flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-foreground/10 transition-colors cursor-pointer"
+          >
+            <X className="size-5" />
+          </button>
+        )}
       </CardHeader>
 
-      <CardContent className="relative z-10 px-8 pb-8 pt-4">
-        <form onSubmit={handleSubmit(onSubmit)} className="space-y-5">
-          {/* Username or Email Input */}
+      <CardContent className="px-7 pt-8 pb-7">
+        <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4">
           <Input
             {...register("usernameOrEmail")}
             type="text"
-            label="Username or Email"
+            label="Username or email"
             id="usernameOrEmail"
             name="usernameOrEmail"
-            placeholder="Enter username or email"
-            icon={<Mail className="size-4.5" />}
+            autoComplete="username"
+            placeholder="you@example.com"
+            icon={<Mail className="size-4" />}
             error={errors.usernameOrEmail?.message}
           />
 
-          {/* Password Input */}
           <Input
             {...register("password")}
             type={showPassword ? "text" : "password"}
             label="Password"
             id="password"
-            placeholder="••••••••"
-            icon={<Lock className="size-4.5" />}
+            autoComplete="new-password"
+            placeholder="At least 6 characters"
+            icon={<Lock className="size-4" />}
             error={errors.password?.message}
             rightElement={
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="text-zinc-500 hover:text-white transition-colors cursor-pointer outline-none focus:outline-none flex items-center justify-center p-1 rounded-full hover:bg-white/5"
+                aria-label={showPassword ? "Hide password" : "Show password"}
+                className="size-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
               >
                 {showPassword ? (
                   <EyeOff className="size-4" />
@@ -167,20 +168,21 @@ export default function SignupForm({ onClose, onLoginClick }: SignupFormProps) {
             }
           />
 
-          {/* Confirm Password Input */}
           <Input
             {...register("confirmPassword")}
             type={showConfirmPassword ? "text" : "password"}
-            label="Confirm Password"
+            label="Confirm password"
             id="confirmPassword"
-            placeholder="••••••••"
-            icon={<Lock className="size-4.5" />}
+            autoComplete="new-password"
+            placeholder="Repeat your password"
+            icon={<Lock className="size-4" />}
             error={errors.confirmPassword?.message}
             rightElement={
               <button
                 type="button"
                 onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                className="text-zinc-500 hover:text-white transition-colors cursor-pointer outline-none focus:outline-none flex items-center justify-center p-1 rounded-full hover:bg-white/5"
+                aria-label={showConfirmPassword ? "Hide password" : "Show password"}
+                className="size-8 rounded-md flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer"
               >
                 {showConfirmPassword ? (
                   <EyeOff className="size-4" />
@@ -191,42 +193,34 @@ export default function SignupForm({ onClose, onLoginClick }: SignupFormProps) {
             }
           />
 
-          {/* Submit Button with exactly 12px (rounded-xl!) border-radius */}
           <Button
             type="submit"
             variant="premiumBlue"
-            size="lg"
-            className="w-full justify-center relative overflow-hidden group/btn mt-2"
+            className="mt-2 h-12 w-full gap-2 rounded-xl text-[15px] shadow-lg shadow-primary/25 hover:shadow-primary/40"
             disabled={isPending}
           >
             {isPending ? (
-              <span className="flex items-center gap-2">
+              <>
                 <Loader2 className="size-4 animate-spin" />
-                Creating account...
-              </span>
+                Creating account…
+              </>
             ) : (
-              <span className="flex items-center gap-1.5">
-                Sign Up
-                <ArrowRight className="size-4 group-hover/btn:translate-x-1 transition-transform" />
-              </span>
+              "Create account"
             )}
           </Button>
-
-          {/* Link to Login */}
-          <div className="text-center pt-2">
-            <span className="text-zinc-400 text-xs">
-              Already have an account?{" "}
-              <button
-                type="button"
-                onClick={onLoginClick}
-                className="text-blue-400 hover:text-blue-300 font-semibold hover:underline transition-colors cursor-pointer bg-transparent border-none p-0 outline-none"
-              >
-                Log In
-              </button>
-            </span>
-          </div>
         </form>
       </CardContent>
+
+      <CardFooter className="justify-center gap-1 border-t border-border bg-muted/40 px-7 py-4 text-sm text-muted-foreground">
+        Already have an account?
+        <button
+          type="button"
+          onClick={onLoginClick}
+          className="font-semibold text-primary hover:underline cursor-pointer"
+        >
+          Log in
+        </button>
+      </CardFooter>
     </Card>
   );
 }

@@ -1,51 +1,42 @@
 "use client";
 
-import { Button } from "@/shared/components/ui/button";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Compass } from "lucide-react";
 import Link from "next/link";
 
 const NotFound = () => {
   return (
-    <div className="min-h-screen w-full flex flex-col items-center justify-center bg-background px-6 relative overflow-hidden">
-      {/* Extremely subtle ambient glow */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-blue-500/5 rounded-full blur-[120px] pointer-events-none" />
-
-      <div className="relative z-10 flex flex-col items-center max-w-sm text-center">
-        <span className="text-[10px] font-black tracking-[0.5em] text-blue-500 mb-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-          Error 404
+    <div className="flex min-h-[80vh] w-full flex-1 items-center justify-center bg-background px-6 py-16">
+      <div className="flex max-w-md flex-col items-center gap-6 text-center">
+        <span className="flex size-16 items-center justify-center rounded-2xl bg-muted text-primary">
+          <Compass className="size-7" aria-hidden />
         </span>
 
-        <h1 className="text-4xl md:text-5xl font-black text-white tracking-tighter mb-4 leading-tight animate-in fade-in slide-in-from-bottom-6 duration-700 delay-100">
-          Page Not Found
-        </h1>
+        <div className="flex flex-col gap-2">
+          <p className="text-sm font-semibold text-muted-foreground">Error 404</p>
+          <h1 className="text-3xl font-black tracking-tight text-foreground md:text-4xl">
+            Page not found
+          </h1>
+          <p className="text-base leading-relaxed text-muted-foreground">
+            The page you&apos;re looking for doesn&apos;t exist or has moved.
+          </p>
+        </div>
 
-        <p className="text-white/40 text-sm font-medium mb-12 leading-relaxed animate-in fade-in slide-in-from-bottom-8 duration-700 delay-200">
-          The page you are looking for doesn&apos;t exist or has been moved to
-          another dimension.
-        </p>
-
-        <div className="flex flex-col items-center gap-6 w-full animate-in fade-in slide-in-from-bottom-10 duration-700 delay-300">
-          <Link href="/" className="w-full">
-            <Button className="w-full bg-white text-black hover:bg-blue-600 hover:text-white transition-all rounded-xl h-12 font-black uppercase tracking-widest text-[10px] shadow-[0_10px_30px_rgba(255,255,255,0.05)]">
-              Return Home
-            </Button>
-          </Link>
-
-          <button
-            onClick={() => window.history.back()}
-            className="flex items-center gap-2 text-white/30 hover:text-white transition-colors text-[10px] font-black uppercase tracking-[0.3em]"
+        <div className="flex flex-col items-center gap-3 sm:flex-row">
+          <Link
+            href="/"
+            className="inline-flex h-11 items-center justify-center rounded-lg bg-foreground px-6 text-sm font-bold text-background transition-colors hover:bg-foreground/85"
           >
-            <ArrowLeft className="w-4 h-4" />
-            Go Back
+            Go home
+          </Link>
+          <button
+            type="button"
+            onClick={() => window.history.back()}
+            className="inline-flex h-11 items-center justify-center gap-2 rounded-lg bg-muted px-5 text-sm font-semibold text-foreground transition-colors hover:bg-foreground/10 cursor-pointer"
+          >
+            <ArrowLeft className="size-4" />
+            Go back
           </button>
         </div>
-      </div>
-
-      {/* Footer Badge */}
-      <div className="absolute bottom-12 left-1/2 -translate-x-1/2 opacity-10">
-        <span className="text-[10px] font-black uppercase tracking-[0.4em] text-white">
-          BingeCloud Systems
-        </span>
       </div>
     </div>
   );

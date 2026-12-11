@@ -57,56 +57,38 @@ export default function PersonDetails({ person, credits: initialCredits }: Perso
   }, [person.biography]);
 
   return (
-    <div className="min-h-screen bg-background text-white relative pb-20">
-      {/* Blurred Backdrop Cover */}
-      <div className="absolute top-0 left-0 right-0 h-[50vh] overflow-hidden pointer-events-none z-0">
-        {person.profile_path && (
-          <Image
-            src={`${TMDB_IMAGE_BASE_URL}/original${person.profile_path}`}
-            alt={person.name}
-            fill
-            sizes="100vw"
-            className="object-cover opacity-10 blur-[100px] scale-125"
-            priority
-          />
-        )}
-        <div className="absolute inset-0 bg-linear-to-b from-transparent via-background/80 to-background" />
-      </div>
-
-      <div className="relative z-10 max-w-7xl mx-auto px-6 md:px-12 lg:px-20 pt-20 md:pt-36 space-y-16">
-        {/* Profile Card & Bio Info */}
-        <div className="flex flex-col md:flex-row gap-8 lg:gap-16 items-start">
-          {/* Avatar Section */}
-          <div className="w-full md:w-[300px] shrink-0 flex flex-col items-start gap-6">
-            <div className="relative aspect-3/4 w-64 md:w-full rounded-2xl overflow-hidden border-2 border-white/10 bg-neutral-900/50 shadow-[0_20px_50px_rgba(0,0,0,0.8)] transition-all duration-500 hover:border-blue-500/50 group">
-              {person.profile_path ? (
-                <Image
-                  src={`${TMDB_IMAGE_BASE_URL}/h632${person.profile_path}`}
-                  alt={person.name}
-                  fill
-                  sizes="(max-width: 768px) 100vw, 300px"
-                  className="object-cover transition-transform duration-700 group-hover:scale-105"
-                  priority
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center">
-                  <User className="w-20 h-20 text-white/10" />
-                </div>
-              )}
-            </div>
+    <div className="min-h-screen bg-background text-foreground pb-20">
+      {/* Profile band: photo, name and key facts */}
+      <section className="border-b border-border bg-card">
+        <div className="px-6 lg:px-20 py-8 md:py-12 flex flex-col sm:flex-row sm:items-end gap-6 md:gap-10">
+          <div className="dark relative w-32 sm:w-40 md:w-52 aspect-2/3 shrink-0 rounded-xl overflow-hidden bg-muted shadow-sm">
+            {person.profile_path ? (
+              <Image
+                src={`${TMDB_IMAGE_BASE_URL}/h632${person.profile_path}`}
+                alt={person.name}
+                fill
+                sizes="(max-width: 640px) 128px, (max-width: 768px) 160px, 208px"
+                className="object-cover"
+                priority
+              />
+            ) : (
+              <div className="w-full h-full flex items-center justify-center">
+                <User className="size-12 text-muted-foreground" aria-hidden />
+              </div>
+            )}
           </div>
 
-          {/* Description & Name */}
-          <div className="flex-1 space-y-8">
-            <PersonBio
-              name={person.name}
-              biographyParagraphs={biographyParagraphs}
-            />
+          <div className="flex-1 min-w-0 flex flex-col gap-6">
+            <h1 className="text-3xl md:text-5xl font-black tracking-tight text-foreground">
+              {person.name}
+            </h1>
             <PersonalInfo person={person} age={age} formatDate={formatDate} />
           </div>
         </div>
+      </section>
 
-        {/* Filmography Section */}
+      <div className="px-6 lg:px-20 pt-10 flex flex-col gap-14">
+        <PersonBio name={person.name} biographyParagraphs={biographyParagraphs} />
         <PersonFilmography credits={credits} isLoading={isLoading} />
       </div>
     </div>

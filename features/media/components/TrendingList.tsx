@@ -72,11 +72,7 @@ const TrendingList: React.FC<TrendingListProps> = ({ initialData }) => {
           <div
             key={`${item.id}-${index}`}
             ref={index === items.length - 1 ? lastItemRef : null}
-            className="animate-in fade-in zoom-in-95 duration-500"
-            style={{
-              animationDelay: `${(index % 20) * 50}ms`,
-              animationFillMode: "backwards",
-            }}
+            className="animate-in fade-in duration-300"
           >
             <MovieCard movie={item} />
           </div>
@@ -84,17 +80,22 @@ const TrendingList: React.FC<TrendingListProps> = ({ initialData }) => {
       </div>
 
       {isLoading && (
-        <div className="flex justify-center py-20">
-          <Loader2 className="w-10 h-10 text-blue-600 animate-spin" />
+        <div
+          role="status"
+          className="flex items-center justify-center gap-3 py-10 text-sm font-semibold text-muted-foreground"
+        >
+          <Loader2 className="size-5 animate-spin text-primary" aria-hidden />
+          Loading more titles…
         </div>
       )}
 
       {!hasMore && items.length > 0 && (
-        <div className="text-center py-20">
-          <div className="h-px w-full bg-white/5 mb-8" />
-          <p className="text-white/20 font-black uppercase tracking-[0.2em] text-xs">
-            End of trending content
+        <div className="flex items-center gap-4 py-10">
+          <div className="h-px flex-1 bg-border" />
+          <p className="text-sm font-semibold text-muted-foreground">
+            That&apos;s everything trending right now
           </p>
+          <div className="h-px flex-1 bg-border" />
         </div>
       )}
     </div>

@@ -2,6 +2,7 @@
 
 import { AniListMedia, type AniListRelationEdge } from "@/features/anime/types/anilist";
 import AnimeCard from "@/features/anime/components/AnimeCard";
+import { DETAIL_ROW_CLASS } from "@/features/media/components/DetailHero";
 import BaseSwiperSlider from "@/shared/components/sliders/BaseSwiperSlider";
 import React from "react";
 import { SwiperSlide } from "swiper/react";
@@ -31,17 +32,15 @@ const AnimeRelationsSwiper: React.FC<AnimeRelationsSwiperProps> = ({
 
   return (
     <BaseSwiperSlider
-      title="Related Anime"
-      subtitle="More Like This"
-      className="ps-6! lg:ps-24! md:py-6 pb-6"
-      headerClassName="pe-8! lg:pe-24!"
-      containerClassName="lg:pe-24 pe-6"
+      title="Related anime"
+      positionKey="detail-relations"
+      className={DETAIL_ROW_CLASS}
     >
       {animeRelations.map(({ relationType, node }) => {
         const relation = RELATION_LABEL[relationType] ?? relationType;
 
         return (
-          <SwiperSlide key={node.id} className="pb-4">
+          <SwiperSlide key={node.id} className="pb-4 overflow-visible!">
             <AnimeCard anime={node as AniListMedia} badge={relation} />
           </SwiperSlide>
         );

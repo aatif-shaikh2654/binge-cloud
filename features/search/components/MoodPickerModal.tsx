@@ -1,5 +1,7 @@
 "use client";
 
+import EmptyState from "@/shared/components/feedback/EmptyState";
+
 import { getFilteredAnime } from "@/features/anime/services/anilist.service";
 import { type AniListMedia } from "@/features/anime/types/anilist";
 import { TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
@@ -9,12 +11,14 @@ import { useWatchlistStore } from "@/features/watchlist/store/useWatchlistStore"
 import { Button } from "@/shared/components/ui/button";
 import { cn } from "@/shared/lib/utils";
 import { type MediaType } from "@/shared/types/common";
+import { Skeleton } from "@/shared/components/ui/skeleton";
 import {
-  Bookmark,
   Brain,
+  Check,
+  ChevronLeft,
+  ChevronRight,
   Flame,
   Heart,
-  Loader2,
   Moon,
   Play,
   Plus,
@@ -119,6 +123,12 @@ const REGIONS: { id: RegionId; label: string }[] = [
   { id: "es", label: "Spanish" },
 ];
 
+const MEDIA_LABEL: Record<string, string> = {
+  movie: "Movie",
+  tv: "Series",
+  anime: "Anime",
+};
+
 /**
  * Interactive 3-step Mood Picker modal to help indecisive users find 3 tailored picks.
  */
@@ -132,6 +142,14 @@ const MoodPickerModal: React.FC = () => {
   const [format, setFormat] = useState<FormatId>("movie");
   const [region, setRegion] = useState<RegionId>("any");
   const [picks, setPicks] = useState<CuratedPick[]>([]);
+
+  // Picks open via router.push (not <Link>), so prefetch their pages explicitly
+  useEffect(() => {
+    picks.forEach((pick) => {
+      router.prefetch(pick.detailUrl);
+      router.prefetch(pick.watchUrl);
+    });
+  }, [picks, router]);
   const [loading, setLoading] = useState(false);
   const [pageCursor, setPageCursor] = useState(1);
   // Ignores responses from earlier requests when the user shuffles quickly
@@ -276,292 +294,322 @@ const MoodPickerModal: React.FC = () => {
 
   if (!open) return null;
 
+  const totalSteps = format === "anime" && step >= 2 ? 2 : 3;
+  const stepTitle =
+    step === 1
+      ? "What's your vibe tonight?"
+      : step === 2
+        ? "Pick a format"
+        : step === 3
+          ? "Any language preference?"
+          : "Your picks";
+  const optionClass = (active: boolean) =>
+    cn(
+      "group flex items-center gap-4 rounded-lg border p-4 text-left transition-colors cursor-pointer",
+      active
+        ? "border-primary bg-muted"
+        : "border-border bg-card hover:border-foreground/30 hover:bg-muted",
+    );
+
   return (
     <div
-      className="fixed inset-0 z-1100 flex items-center justify-center p-4 bg-black/80 backdrop-blur-md animate-in fade-in duration-200"
+      className="fixed inset-0 z-1100 flex items-center justify-center bg-black/60 p-4 animate-in fade-in duration-150"
       onClick={() => setOpen(false)}
     >
       <div
-        className="w-full max-w-3xl bg-zinc-950/95 border border-white/15 rounded-2xl shadow-[0_30px_90px_rgba(0,0,0,0.95)] overflow-hidden animate-in zoom-in-95 duration-200 max-h-[90vh] flex flex-col"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="mood-picker-title"
+        className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-xl border border-border bg-popover text-popover-foreground shadow-2xl animate-in fade-in zoom-in-[0.98] duration-150"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-center justify-between px-6 py-4 border-b border-white/10 shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded-xl bg-blue-600/15 border border-blue-500/30">
-              <Wand2 className="w-4 h-4 text-blue-400" />
-            </div>
-            <div>
-              <h2 className="text-base sm:text-lg font-black tracking-tight text-white">
-                What Should I Watch?
+        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border px-5 py-4 sm:px-6">
+          <div className="flex min-w-0 flex-col gap-2.5">
+            <div className="flex items-center gap-2.5">
+              <Wand2 className="size-5 shrink-0 text-primary" />
+              <h2
+                id="mood-picker-title"
+                className="text-lg font-black tracking-tight text-foreground"
+              >
+                What should I watch?
               </h2>
-              <p className="text-[11px] font-medium text-white/40">
-                {step < 4
-                  ? `Step ${step} of ${format === "anime" ? 2 : 3}`
-                  : "Curated picks for your vibe"}
-              </p>
             </div>
+            {step < 4 ? (
+              <div className="flex items-center gap-3">
+                <div className="flex gap-1" aria-hidden>
+                  {Array.from({ length: totalSteps }, (_, i) => (
+                    <span
+                      key={i}
+                      className={cn(
+                        "h-1 w-8 rounded-full",
+                        i < step ? "bg-primary" : "bg-muted",
+                      )}
+                    />
+                  ))}
+                </div>
+                <span className="text-xs font-semibold text-muted-foreground">
+                  Step {step} of {totalSteps}
+                </span>
+              </div>
+            ) : (
+              <p className="text-xs font-semibold text-muted-foreground">
+                {MOODS.find((m) => m.id === mood)?.label} ·{" "}
+                {FORMATS.find((f) => f.id === format)?.label}
+                {format !== "anime" && region !== "any" &&
+                  ` · ${REGIONS.find((r) => r.id === region)?.label}`}
+              </p>
+            )}
           </div>
           <button
+            type="button"
             onClick={() => setOpen(false)}
-            className="p-2 rounded-full text-white/40 hover:text-white hover:bg-white/10 transition-colors cursor-pointer"
-            aria-label="Close Mood Picker"
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground cursor-pointer"
+            aria-label="Close mood picker"
           >
-            <X className="w-4 h-4" />
+            <X className="size-5" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="p-6 overflow-y-auto flex-1 space-y-6">
+        <div className="flex flex-1 flex-col gap-4 overflow-y-auto p-5 sm:p-6">
+          <h3 className="text-xl font-black tracking-tight text-foreground">
+            {stepTitle}
+          </h3>
+
           {step === 1 && (
-            <div className="space-y-4">
-              <h3 className="text-xl font-black tracking-tight text-white">
-                What&apos;s your vibe tonight?
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {MOODS.map((m) => {
-                  const Icon = m.icon;
-                  const active = mood === m.id;
-                  return (
-                    <button
-                      key={m.id}
-                      onClick={() => {
-                        setMood(m.id);
-                        setStep(2);
-                      }}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {MOODS.map((m) => {
+                const Icon = m.icon;
+                const active = mood === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => {
+                      setMood(m.id);
+                      setStep(2);
+                    }}
+                    className={optionClass(active)}
+                  >
+                    <span
                       className={cn(
-                        "flex items-center gap-4 p-4 rounded-xl border text-left transition-all cursor-pointer group",
+                        "flex size-10 shrink-0 items-center justify-center rounded-lg transition-colors",
                         active
-                          ? "bg-blue-600/15 border-blue-500/50 text-white"
-                          : "bg-white/[0.03] border-white/10 text-white/80 hover:bg-white/[0.07] hover:border-white/20",
+                          ? "bg-primary text-white"
+                          : "bg-muted text-primary group-hover:bg-background",
                       )}
                     >
-                      <div className="p-3 rounded-xl bg-blue-600/15 text-blue-400 group-hover:scale-110 transition-transform">
-                        <Icon className="w-5 h-5" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-black text-white">
-                          {m.label}
-                        </p>
-                        <p className="text-xs text-white/50 mt-0.5">
-                          {m.subtitle}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
+                      <Icon className="size-5" />
+                    </span>
+                    <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                      <span className="text-sm font-bold text-foreground">
+                        {m.label}
+                      </span>
+                      <span className="text-sm text-muted-foreground">
+                        {m.subtitle}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                  </button>
+                );
+              })}
             </div>
           )}
 
           {step === 2 && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-black tracking-tight text-white">
-                  Pick your format
-                </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {FORMATS.map((f) => (
                 <button
-                  onClick={() => setStep(1)}
-                  className="text-xs font-bold text-white/40 hover:text-white cursor-pointer"
+                  key={f.id}
+                  type="button"
+                  onClick={() => {
+                    setFormat(f.id);
+                    if (f.id === "anime") {
+                      fetchPicks(mood, f.id, "any", 1);
+                    } else {
+                      setStep(3);
+                    }
+                  }}
+                  className={optionClass(format === f.id)}
                 >
-                  ← Back
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span className="text-sm font-bold text-foreground">
+                      {f.label}
+                    </span>
+                    <span className="text-sm text-muted-foreground">
+                      {f.subtitle}
+                    </span>
+                  </span>
+                  <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
                 </button>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                {FORMATS.map((f) => (
-                  <button
-                    key={f.id}
-                    onClick={() => {
-                      setFormat(f.id);
-                      if (f.id === "anime") {
-                        fetchPicks(mood, f.id, "any", 1);
-                      } else {
-                        setStep(3);
-                      }
-                    }}
-                    className={cn(
-                      "p-4 rounded-xl border text-left transition-all cursor-pointer",
-                      format === f.id
-                        ? "bg-blue-600/15 border-blue-500/50"
-                        : "bg-white/[0.03] border-white/10 hover:bg-white/[0.07] hover:border-white/20",
-                    )}
-                  >
-                    <p className="text-sm font-black text-white">{f.label}</p>
-                    <p className="text-xs text-white/50 mt-1">{f.subtitle}</p>
-                  </button>
-                ))}
-              </div>
+              ))}
             </div>
           )}
 
           {step === 3 && (
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="text-xl font-black tracking-tight text-white">
-                  Any language preference?
-                </h3>
+            <div className="flex flex-wrap gap-2">
+              {REGIONS.map((r) => (
                 <button
-                  onClick={() => setStep(2)}
-                  className="text-xs font-bold text-white/40 hover:text-white cursor-pointer"
+                  key={r.id}
+                  type="button"
+                  onClick={() => {
+                    setRegion(r.id);
+                    fetchPicks(mood, format, r.id, 1);
+                  }}
+                  className={cn(
+                    "h-10 rounded-lg px-4 text-sm font-semibold transition-colors cursor-pointer",
+                    region === r.id
+                      ? "bg-foreground text-background"
+                      : "bg-muted text-muted-foreground hover:text-foreground",
+                  )}
                 >
-                  ← Back
+                  {r.label}
                 </button>
-              </div>
-              <div className="flex flex-wrap gap-2.5">
-                {REGIONS.map((r) => (
-                  <button
-                    key={r.id}
-                    onClick={() => {
-                      setRegion(r.id);
-                      fetchPicks(mood, format, r.id, 1);
-                    }}
-                    className={cn(
-                      "px-5 py-3 rounded-xl border text-xs font-black uppercase tracking-wider transition-all cursor-pointer",
-                      region === r.id
-                        ? "bg-blue-600 border-blue-400 text-white"
-                        : "bg-white/[0.04] border-white/10 text-white/75 hover:bg-white/10 hover:text-white",
-                    )}
-                  >
-                    {r.label}
-                  </button>
+              ))}
+            </div>
+          )}
+
+          {step === 4 &&
+            (loading ? (
+              <div
+                className="grid grid-cols-1 gap-5 sm:grid-cols-3"
+                aria-label="Finding your picks"
+              >
+                {Array.from({ length: 3 }, (_, i) => (
+                  <div key={i} className="flex flex-col gap-2.5">
+                    <Skeleton className="aspect-2/3 w-full rounded-lg" />
+                    <Skeleton className="h-4 w-3/4" />
+                    <Skeleton className="h-3 w-1/2" />
+                    <Skeleton className="h-9 w-full rounded-lg" />
+                  </div>
                 ))}
               </div>
-            </div>
-          )}
+            ) : picks.length === 0 ? (
+              <EmptyState
+                size="inline"
+                icon={Sparkles}
+                title="No exact matches"
+                description="Nothing fits that combination yet. Try a different mood."
+                action={{ label: "Try a different mood", onClick: () => setStep(1) }}
+              />
+            ) : (
+              <div className="grid grid-cols-1 gap-5 sm:grid-cols-3">
+                {picks.map((pick) => {
+                  const saved = isInWatchlist(pick.id, pick.mediaType);
+                  return (
+                    <div
+                      key={`${pick.mediaType}-${pick.id}`}
+                      className="group flex flex-col gap-3"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpen(false);
+                          router.push(pick.detailUrl);
+                        }}
+                        aria-label={`Open ${pick.title}`}
+                        className="relative aspect-2/3 w-full overflow-hidden rounded-lg bg-muted ring-primary transition-shadow group-hover:ring-2 cursor-pointer"
+                      >
+                        {pick.posterUrl && (
+                          <Image
+                            src={pick.posterUrl}
+                            alt=""
+                            fill
+                            sizes="(min-width: 640px) 240px, 90vw"
+                            className="object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                          />
+                        )}
+                        <span className="dark absolute top-2 left-2 inline-flex items-center gap-1 rounded bg-black/70 px-1.5 py-0.5 text-[11px] font-bold text-white">
+                          <Star className="size-3 fill-current text-good" />
+                          {pick.rating}
+                        </span>
+                      </button>
 
-          {step === 4 && (
-            <div className="space-y-5">
-              {loading ? (
-                <div className="py-16 flex flex-col items-center justify-center gap-4">
-                  <Loader2 className="w-8 h-8 text-blue-500 animate-spin" />
-                  <p className="text-xs font-black uppercase tracking-widest text-white/40">
-                    Finding your best matches...
-                  </p>
-                </div>
-              ) : picks.length === 0 ? (
-                <div className="py-14 text-center space-y-4">
-                  <Sparkles className="w-10 h-10 text-white/20 mx-auto" />
-                  <p className="text-sm font-bold text-white/70">
-                    No exact matches found for that combination.
-                  </p>
-                  <Button variant="premiumBlue" onClick={() => setStep(1)}>
-                    Try Different Mood
-                  </Button>
-                </div>
-              ) : (
-                <>
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                    {picks.map((pick) => {
-                      const saved = isInWatchlist(pick.id, pick.mediaType);
-                      return (
-                        <div
-                          key={`${pick.mediaType}-${pick.id}`}
-                          className="bg-card border border-white/10 rounded-xl overflow-hidden flex flex-col justify-between group"
+                      <div className="flex flex-col gap-1">
+                        <p className="line-clamp-1 text-sm font-bold text-foreground">
+                          {pick.title}
+                        </p>
+                        <p className="text-xs font-medium text-muted-foreground">
+                          {MEDIA_LABEL[pick.mediaType] ?? pick.mediaType} · {pick.year}
+                        </p>
+                        <p className="mt-1 line-clamp-3 text-sm leading-relaxed text-muted-foreground">
+                          {pick.overview}
+                        </p>
+                      </div>
+
+                      <div className="mt-auto flex items-center gap-2">
+                        <Button
+                          variant="premium"
+                          className="h-10 flex-1 gap-1.5 text-sm"
+                          onClick={() => {
+                            setOpen(false);
+                            router.push(pick.watchUrl);
+                          }}
                         >
-                          <div>
-                            <div
-                              onClick={() => {
-                                setOpen(false);
-                                router.push(pick.detailUrl);
-                              }}
-                              className="relative aspect-[2/3] w-full overflow-hidden cursor-pointer bg-white/5"
-                            >
-                              {pick.posterUrl && (
-                                <Image
-                                  src={pick.posterUrl}
-                                  alt={pick.title}
-                                  fill
-                                  sizes="260px"
-                                  className="object-cover transition-transform duration-500 group-hover:scale-105"
-                                />
-                              )}
-                              <div className="absolute inset-0 bg-linear-to-t from-black/90 via-transparent to-transparent" />
-                              <div className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded bg-black/70 border border-white/10 flex items-center gap-1">
-                                <Star className="w-3 h-3 text-green-400 fill-green-400" />
-                                <span className="text-[10px] font-black text-green-400">
-                                  {pick.rating}
-                                </span>
-                              </div>
-                              <div className="absolute bottom-2.5 left-3 right-3">
-                                <p className="text-sm font-black text-white line-clamp-1">
-                                  {pick.title}
-                                </p>
-                                <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">
-                                  {pick.mediaType} • {pick.year}
-                                </p>
-                              </div>
-                            </div>
-
-                            <p className="p-3 text-xs text-white/55 line-clamp-3 leading-relaxed">
-                              {pick.overview}
-                            </p>
-                          </div>
-
-                          <div className="p-3 pt-0 flex items-center gap-2">
-                            <Button
-                              variant="premiumBlue"
-                              size="sm"
-                              className="flex-1 h-9 gap-1.5 text-xs font-black"
-                              onClick={() => {
-                                setOpen(false);
-                                router.push(pick.watchUrl);
-                              }}
-                            >
-                              <Play className="w-3.5 h-3.5 fill-current" />
-                              Watch
-                            </Button>
-                            <Button
-                              variant={saved ? "premium" : "glass"}
-                              size="icon-sm"
-                              className="size-9"
-                              onClick={() => {
-                                toggleWatchlist(pick.rawItem);
-                                toast[saved ? "error" : "success"](
-                                  saved
-                                    ? "Removed from Watchlist"
-                                    : "Added to Watchlist",
-                                );
-                              }}
-                              title={
-                                saved
-                                  ? "Remove from Watchlist"
-                                  : "Add to Watchlist"
-                              }
-                            >
-                              {saved ? (
-                                <Bookmark className="w-3.5 h-3.5 fill-current" />
-                              ) : (
-                                <Plus className="w-3.5 h-3.5" />
-                              )}
-                            </Button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
-                    <button
-                      onClick={() => setStep(1)}
-                      className="text-xs font-bold text-white/50 hover:text-white transition-colors cursor-pointer"
-                    >
-                      Change Mood
-                    </button>
-                    <Button
-                      variant="glass"
-                      size="sm"
-                      onClick={handleReroll}
-                      className="gap-2 h-9 px-4 text-xs font-black uppercase tracking-wider"
-                    >
-                      <RefreshCw className="w-3.5 h-3.5 text-blue-400" />
-                      Shuffle 3 New Picks
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
-          )}
+                          <Play className="size-4 fill-current" />
+                          Watch
+                        </Button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            toggleWatchlist(pick.rawItem);
+                            toast[saved ? "error" : "success"](
+                              saved
+                                ? "Removed from Watchlist"
+                                : "Added to Watchlist",
+                            );
+                          }}
+                          aria-pressed={saved}
+                          title={saved ? "Remove from Watchlist" : "Add to Watchlist"}
+                          aria-label={saved ? "Remove from Watchlist" : "Add to Watchlist"}
+                          className={cn(
+                            "flex size-10 shrink-0 items-center justify-center rounded-lg border-2 transition-colors cursor-pointer",
+                            saved
+                              ? "border-primary bg-primary text-white"
+                              : "border-border text-foreground hover:bg-muted",
+                          )}
+                        >
+                          {saved ? (
+                            <Check className="size-4" />
+                          ) : (
+                            <Plus className="size-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
         </div>
+
+        {/* Footer */}
+        {step > 1 && (
+          <div className="flex shrink-0 items-center justify-between gap-3 border-t border-border px-5 py-4 sm:px-6">
+            <Button
+              variant="ghost"
+              className="h-10 gap-1.5 px-3 text-sm font-semibold text-muted-foreground"
+              onClick={() =>
+                setStep(step === 4 ? 1 : ((step - 1) as 1 | 2))
+              }
+            >
+              <ChevronLeft className="size-4" />
+              {step === 4 ? "Change mood" : "Back"}
+            </Button>
+            {step === 4 && picks.length > 0 && (
+              <Button
+                variant="premiumBlue"
+                className="h-10 gap-2 px-4 text-sm"
+                onClick={handleReroll}
+                disabled={loading}
+              >
+                <RefreshCw className={cn("size-4", loading && "animate-spin")} />
+                Shuffle picks
+              </Button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
