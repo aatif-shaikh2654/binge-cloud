@@ -1,8 +1,8 @@
 "use client";
 
 import { type AniListMedia } from "@/features/anime/types/anilist";
-import dynamic from "next/dynamic";
 import SliderSkeleton from "@/shared/components/sliders/SliderSkeleton";
+import { lazy, Suspense, useSyncExternalStore } from "react";
 
 interface AnimeSliderProps {
   anime: AniListMedia[];
@@ -11,13 +11,24 @@ interface AnimeSliderProps {
   seeAllHref?: string;
 }
 
-const AnimeSliderSwiper = dynamic(() => import("./AnimeSliderSwiper"), {
-  ssr: false,
-  loading: (props) => <SliderSkeleton title="" {...props} />,
-});
+const emptySubscribe = () => () => {};
+
+// Client-only (Swiper); the placeholder gets the row's real title
+const AnimeSliderSwiper = lazy(() => import("./AnimeSliderSwiper"));
 
 const AnimeSlider = (props: AnimeSliderProps) => {
-  return <AnimeSliderSwiper {...props} />;
+  const isClient = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
+  const skeleton = <SliderSkeleton title={props.title} className={props.className} />;
+  if (!isClient) return skeleton;
+  return (
+    <Suspense fallback={skeleton}>
+      <AnimeSliderSwiper {...props} />
+    </Suspense>
+  );
 };
 
 export default AnimeSlider;
