@@ -13,7 +13,7 @@ import { Bookmark, Play, Plus } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { FaPlay } from "react-icons/fa";
 import { toast } from "sonner";
 
@@ -26,6 +26,7 @@ interface AnimeCardProps {
 const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard }) => {
   const router = useRouter();
   const [isHovered, setIsHovered] = useState(false);
+  const prefetchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const { toggleWatchlist, isInWatchlist } = useWatchlistStore();
   const { handleWatchClick } = useWatchNavigation();
@@ -106,9 +107,16 @@ const AnimeCard: React.FC<AnimeCardProps> = ({ anime, badge, disableHoverCard })
       )}
       onMouseEnter={() => {
         setIsHovered(true);
-        router.prefetch(`/anime/detail?id=${anime.id}`);
+        // Prefetch only once the pointer rests here; cards sliding under it during a swipe skip it
+        prefetchTimeoutRef.current = setTimeout(
+          () => router.prefetch(`/anime/detail?id=${anime.id}`),
+          200,
+        );
       }}
-      onMouseLeave={() => setIsHovered(false)}
+      onMouseLeave={() => {
+        setIsHovered(false);
+        if (prefetchTimeoutRef.current) clearTimeout(prefetchTimeoutRef.current);
+      }}
     >
       <Link
         href={`/anime/detail?id=${anime.id}`}

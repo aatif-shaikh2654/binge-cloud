@@ -4,8 +4,6 @@ export * from "./constants/anime";
 export * from "./services/anilist.service";
 export { default as AnimeCard } from "./components/AnimeCard";
 export { default as AnimeHero } from "./components/AnimeHero";
-export { default as AnimeSearch } from "./components/AnimeSearch";
-export { default as AnimeSearchCard } from "./components/AnimeSearchCard";
 export { default as AnimeFilterFields } from "./components/AnimeFilterFields";
 export { default as AnimeSlider } from "./components/AnimeSlider";
 export { default as AnimeSliderSwiper } from "./components/AnimeSliderSwiper";

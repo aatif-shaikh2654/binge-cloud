@@ -36,6 +36,7 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({
   const [showVolumeSlider, setShowVolumeSlider] = useState(false);
   const hideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const endedRef = useRef(false);
 
   const videoKey = videoKeys[currentIndex] ?? null;
 
@@ -54,27 +55,57 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({
     );
   }, []);
 
-  // --- Silently rotate to next video when current one ends ---
-  const rotateNext = useCallback(() => {
-    if (videoKeys.length <= 1) return;
-    setCurrentIndex((prev) => (prev + 1) % videoKeys.length);
-  }, [videoKeys.length]);
+  // Latest volume state, for re-applying it when the next video's player is ready
+  const soundRef = useRef({ volume: 80, isMuted: true });
+  // --- When the current video ends: play the next one, or replay a lone video ---
+  const handleEnded = useCallback(() => {
+    if (endedRef.current) return; // "ended" can arrive twice (state change + info update)
+    endedRef.current = true;
+    if (videoKeys.length > 1) {
+      setCurrentIndex((prev) => (prev + 1) % videoKeys.length);
+    } else {
+      postCommand("seekTo", [0, true]);
+      postCommand("playVideo");
+    }
+  }, [videoKeys.length, postCommand]);
 
-  // --- Listen for YouTube postMessage to detect video end ---
+  // --- Listen to this iframe's YouTube player events ---
   useEffect(() => {
     const handleMessage = (e: MessageEvent) => {
+      // Ignore other players on the page (e.g. card hover previews)
+      if (!iframeRef.current || e.source !== iframeRef.current.contentWindow) return;
       try {
         const data = typeof e.data === "string" ? JSON.parse(e.data) : e.data;
-        if (data?.event === "onStateChange" && data?.info === 0) rotateNext();
-        if (data?.event === "infoDelivery" && data?.info?.playerState === 0)
-          rotateNext();
+        const state =
+          data?.event === "onStateChange"
+            ? data.info
+            : data?.event === "infoDelivery"
+              ? data.info?.playerState
+              : undefined;
+        if (data?.event === "onReady") {
+          const { volume: vol, isMuted: muted } = soundRef.current;
+          if (!muted) {
+            postCommand("unMute");
+            postCommand("setVolume", [vol]);
+          }
+        }
+        if (state === 0) handleEnded();
+        else if (state === 1) endedRef.current = false; // playing again
       } catch {
         // non-JSON messages — ignore
       }
     };
     window.addEventListener("message", handleMessage);
     return () => window.removeEventListener("message", handleMessage);
-  }, [rotateNext]);
+  }, [handleEnded, postCommand]);
+
+  // --- The embed only sends events after a "listening" handshake ---
+  const startListening = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    win.postMessage(JSON.stringify({ event: "listening", id: videoKey, channel: "widget" }), "*");
+    postCommand("addEventListener", ["onStateChange"]);
+  }, [postCommand, videoKey]);
 
   // --- Apply volume to iframe ---
   const applyVolume = useCallback(
@@ -93,6 +124,7 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({
   const toggleMute = useCallback(() => {
     const nextMuted = !isMuted;
     setIsMuted(nextMuted);
+    soundRef.current = { volume, isMuted: nextMuted };
     applyVolume(volume, nextMuted);
   }, [isMuted, volume, applyVolume]);
 
@@ -103,6 +135,7 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({
       setVolume(clamped);
       const nextMuted = clamped === 0;
       setIsMuted(nextMuted);
+      soundRef.current = { volume: clamped, isMuted: nextMuted };
       applyVolume(clamped, nextMuted);
     },
     [applyVolume],
@@ -174,7 +207,11 @@ const HeroBackdrop: React.FC<HeroBackdropProps> = ({
                 "w-full h-full scale-[2.5] md:scale-[1.8] lg:scale-[1.6] transition-opacity duration-1000",
                 isVideoLoaded ? "opacity-100" : "opacity-0",
               )}
-              onLoad={() => setIsVideoLoaded(true)}
+              onLoad={() => {
+                setIsVideoLoaded(true);
+                endedRef.current = false;
+                startListening();
+              }}
               allow="autoplay; encrypted-media"
             />
           </div>

@@ -1,6 +1,5 @@
 import { getHistory } from "@/app/actions";
 import AnimeHero from "@/features/anime/components/AnimeHero";
-import AnimeSearch from "@/features/anime/components/AnimeSearch";
 import { SliderSkeleton } from "@/shared/components/sliders/SliderSkeleton";
 import { WatchHistorySkeleton } from "@/features/history/components/WatchHistory";
 import nextDynamic from "next/dynamic";
@@ -87,9 +86,6 @@ export default async function AnimePage() {
 
   return (
     <div className="relative flex flex-col w-full min-h-screen">
-      {/* Search Bar - Loaded dynamically on the client */}
-      <AnimeSearch />
-
       {/* Render eagerly */}
       <AnimeHero anime={trending} />
 

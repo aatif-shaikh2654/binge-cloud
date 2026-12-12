@@ -34,6 +34,7 @@ export function useMediaCardMetadata({
   const { isMuted, setIsMuted } = usePlayerStore();
   const [isVideoLoaded, setIsVideoLoaded] = useState(false);
   const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const prefetchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const iframeRef = useRef<HTMLIFrameElement>(null);
 
   const { toggleWatchlist, isInWatchlist } = useWatchlistStore();
@@ -234,7 +235,8 @@ export function useMediaCardMetadata({
 
   const handleMouseEnter = () => {
     setIsHovered(true);
-    router.prefetch(detailUrl);
+    // Prefetch only once the pointer rests here; cards sliding under it during a swipe skip it
+    prefetchTimeoutRef.current = setTimeout(() => router.prefetch(detailUrl), 200);
     if (isWatchLaterPage) return;
 
     hoverTimeoutRef.current = setTimeout(async () => {
@@ -257,6 +259,7 @@ export function useMediaCardMetadata({
     setShowHoverCard(false);
     setIsVideoLoaded(false);
     if (hoverTimeoutRef.current) clearTimeout(hoverTimeoutRef.current);
+    if (prefetchTimeoutRef.current) clearTimeout(prefetchTimeoutRef.current);
   };
 
   return {
