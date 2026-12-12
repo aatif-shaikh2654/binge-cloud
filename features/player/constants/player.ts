@@ -25,19 +25,16 @@ export const PLAYER_SERVERS: PlayerServer[] = [
   {
     name: "Server 1",
     id: "server-1",
-    movieUrl: (tmdbId: string) =>
-      `https://embed.vidrift.in/embed/movie/${tmdbId}?brand=Binge%20Cloud&brandColor=2563eb`,
+    movieUrl: (tmdbId: string, startAt?: number) =>
+      `https://vidbolt.xyz/movie/${tmdbId}?theme=2563eb${startAt ? `&startAt=${startAt}` : ""}`,
     tvUrl: (
       tmdbId: string,
       season: number,
       episode: number,
-      _startAt?: number,
-      _imdbId?: string,
-      title?: string,
-    ) => {
-      const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
-      return `https://embed.vidrift.in/embed/tv/${tmdbId}/${season}/${episode}?brand=Binge%20Cloud&brandColor=2563eb${titleParam}`;
-    },
+      startAt?: number,
+    ) =>
+      `https://vidbolt.xyz/tv/${tmdbId}/${season}/${episode}?theme=2563eb${startAt ? `&startAt=${startAt}` : ""}`,
+    trackingType: "vidbolt",
   },
   {
     name: "Server 2",
@@ -80,16 +77,19 @@ export const PLAYER_SERVERS: PlayerServer[] = [
   {
     name: "Server 6",
     id: "server-6",
-    movieUrl: (tmdbId: string, startAt?: number) =>
-      `https://vidbolt.xyz/movie/${tmdbId}?theme=2563eb${startAt ? `&startAt=${startAt}` : ""}`,
+    movieUrl: (tmdbId: string) =>
+      `https://embed.vidrift.in/embed/movie/${tmdbId}?brand=Binge%20Cloud&brandColor=2563eb`,
     tvUrl: (
       tmdbId: string,
       season: number,
       episode: number,
-      startAt?: number,
-    ) =>
-      `https://vidbolt.xyz/tv/${tmdbId}/${season}/${episode}?theme=2563eb${startAt ? `&startAt=${startAt}` : ""}`,
-    trackingType: "vidbolt",
+      _startAt?: number,
+      _imdbId?: string,
+      title?: string,
+    ) => {
+      const titleParam = title ? `&title=${encodeURIComponent(title)}` : "";
+      return `https://embed.vidrift.in/embed/tv/${tmdbId}/${season}/${episode}?brand=Binge%20Cloud&brandColor=2563eb${titleParam}`;
+    },
   },
   {
     name: "Server 7",

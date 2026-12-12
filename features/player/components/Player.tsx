@@ -345,8 +345,7 @@ const Player: React.FC<PlayerProps> = ({
 
       <iframe
         id={
-          currentServer.trackingType === "vidbolt" ||
-          currentServer.id === "server-6"
+          currentServer.trackingType === "vidbolt"
             ? "vidbolt-player"
             : undefined
         }
