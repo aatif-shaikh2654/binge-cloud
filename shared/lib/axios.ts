@@ -65,7 +65,9 @@ axiosInstance.interceptors.response.use(
   (response: AxiosResponse) => response.data,
   async (error: AxiosError<ApiError>) => {
     const normalizedError = normalizeError(error);
-    if (typeof window !== "undefined") {
+    // Media-service proxy failures are handled by the UI (empty/fallback states), so skip the toast.
+    const isMediaProxy = error.config?.url?.startsWith("/api/movies");
+    if (typeof window !== "undefined" && !isMediaProxy) {
       toast.error(normalizedError.message);
     } else {
       console.error(`[API Error] ${error.config?.url}:`, normalizedError.message);
@@ -109,12 +111,7 @@ tmdbInstance.interceptors.response.use(
     }
 
     const normalizedError = normalizeError(error);
-
-    if (typeof window !== "undefined") {
-      toast.error(normalizedError.message);
-    } else {
-      console.error(`[API Error] ${error.config?.url}:`, normalizedError.message);
-    }
+    console.error(`[API Error] ${error.config?.url}:`, normalizedError.message);
 
     return Promise.reject(normalizedError);
   },

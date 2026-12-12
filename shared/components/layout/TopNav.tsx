@@ -115,7 +115,7 @@ const TopNav = () => {
             : "bg-linear-to-b from-background/80 to-transparent",
         )}
       >
-        <div className="h-full px-4 sm:px-6 lg:px-20 flex items-center gap-6 lg:gap-10">
+        <div className="h-full px-4 sm:px-6 lg:px-8 xl:px-20 flex items-center gap-6 xl:gap-10">
           <Link href="/" className="flex items-center gap-2.5 shrink-0" aria-label="Binge Cloud home">
             <span className="relative size-13 shrink-0">
               <Image
@@ -131,7 +131,7 @@ const TopNav = () => {
             </span>
           </Link>
 
-          <nav aria-label="Main" className="hidden lg:flex items-center gap-6 text-sm font-semibold">
+          <nav aria-label="Main" className="hidden lg:flex items-center gap-5 xl:gap-6 text-sm font-semibold">
             {NAV_ITEMS.map((item) => {
               const active = isActivePath(pathname, item.href);
               return (
@@ -163,19 +163,20 @@ const TopNav = () => {
               type="button"
               onClick={openGlobalSearch}
               aria-label="Search"
-              className="h-10 rounded-full bg-muted text-muted-foreground hover:text-foreground hover:bg-foreground/10 transition-colors flex items-center gap-2 px-3 md:pr-4 cursor-pointer"
+              className="h-10 rounded-full bg-muted text-muted-foreground hover:text-foreground hover:bg-foreground/10 transition-colors flex items-center gap-2 px-3 md:pr-4 lg:pr-3 xl:pr-4 cursor-pointer"
             >
               <Search className="size-4" />
-              <span className="hidden md:inline text-sm font-medium">Search</span>
+              <span className="hidden md:inline lg:hidden xl:inline text-sm font-medium">Search</span>
               <kbd className="hidden xl:inline text-[10px] font-bold px-1.5 py-0.5 rounded border border-border">⌘K</kbd>
             </button>
             <button
               type="button"
               onClick={openMoodPicker}
-              className="hidden md:flex h-10 rounded-full bg-muted text-foreground hover:bg-foreground/10 transition-colors items-center gap-2 px-4 text-sm font-semibold cursor-pointer"
+              className="hidden md:flex h-10 rounded-full bg-muted text-foreground hover:bg-foreground/10 transition-colors items-center gap-2 px-4 lg:px-3 xl:px-4 text-sm font-semibold cursor-pointer"
+              aria-label="Mood"
             >
               <Wand2 className="size-4 text-primary" />
-              Mood
+              <span className="lg:hidden xl:inline">Mood</span>
             </button>
             <ThemeToggle />
             {user ? (
@@ -209,10 +210,11 @@ const TopNav = () => {
                   render={
                     <button
                       type="button"
+                      aria-label="Sign in"
                       className="h-10 px-4 rounded-lg bg-primary text-white text-sm font-bold flex items-center gap-2 cursor-pointer outline-none hover:bg-blue-700 transition-colors"
                     >
                       <CircleUser className="size-4" />
-                      <span className="hidden sm:inline">Sign in</span>
+                      <span className="hidden sm:inline lg:hidden xl:inline">Sign in</span>
                     </button>
                   }
                 />
