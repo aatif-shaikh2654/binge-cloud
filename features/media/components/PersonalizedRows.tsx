@@ -12,15 +12,17 @@ import {
   getMediaDetails,
   getSimilarMedia,
 } from "@/features/media/services/all.service";
+import { getAiRecommendations } from "@/features/recommendations/services/recommendations.service";
 import { useWatchlistStore } from "@/features/watchlist/store/useWatchlistStore";
+import { useAuth } from "@/shared/providers/AuthProvider";
 import { useQuery } from "@tanstack/react-query";
 import React, { useSyncExternalStore } from "react";
 
 const emptySubscribe = () => () => {};
 
 /**
- * Personalized home rows: "Because you love <genres>" from the top genres across recent history,
- * or "Inspired by" from the watchlist when there is no history yet.
+ * Personalized home rows: "Because you love" (AI picks when logged in, otherwise top genres
+ * across recent history), or "Inspired by" from the watchlist when there is no history yet.
  */
 const PersonalizedRows: React.FC = () => {
   const isClient = useSyncExternalStore(
@@ -36,6 +38,18 @@ const PersonalizedRows: React.FC = () => {
   // Recent history drives the row: the most-watched kind (movie / tv / anime) and its top genres
   const recentHistory = history.slice(0, 12);
   const historyKey = recentHistory.map((h) => `${h.media_type}:${h.id}`).join(",");
+  const watchlistKey = watchlist.map((w) => `${w.media_type}:${w.id}`).join(",");
+
+  const { user, isLoading: isAuthLoading } = useAuth();
+  const { data: aiData, isPending: isAiPending } = useQuery({
+    queryKey: ["ai-recommendations", user?.id, historyKey, watchlistKey],
+    queryFn: getAiRecommendations,
+    enabled: isClient && !!user,
+    staleTime: 30 * 60 * 1000,
+    retry: false,
+  });
+  const useAiRow = !!user && !!aiData && aiData.items.length > 0;
+  const aiSettled = !isAuthLoading && (!user || !isAiPending);
 
   const { data: becauseWatchedData } = useQuery({
     queryKey: ["because-you-watched", historyKey],
@@ -86,6 +100,7 @@ const PersonalizedRows: React.FC = () => {
         return {
           kind: "anime" as const,
           genres: genreNames,
+          genreParams: genreNames,
           items: (recs.media || [])
             .filter((m) => !watchedIds.has(Number(m.id)))
             .slice(0, 18),
@@ -100,18 +115,25 @@ const PersonalizedRows: React.FC = () => {
       return {
         kind,
         genres: genreNames,
+        genreParams: topGenres.map(([, g]) => String(g.id)),
         items: (res.results || [])
           .filter((m) => !watchedIds.has(m.id))
           .slice(0, 18),
       };
     },
-    enabled: isClient && recentHistory.length > 0,
+    enabled: isClient && recentHistory.length > 0 && aiSettled && !useAiRow,
     staleTime: 10 * 60 * 1000,
   });
 
   const becauseTitle = becauseWatchedData
     ? `Because you love ${becauseWatchedData.genres.join(" & ")}`
     : "";
+  const becauseSeeAll = becauseWatchedData
+    ? `/search?${new URLSearchParams({
+        type: becauseWatchedData.kind,
+        genres: becauseWatchedData.genreParams.join(","),
+      })}`
+    : undefined;
 
   // Recommendations from the first non-anime watchlist item if history is empty
   const watchlistAnchor = !anchorItem
@@ -140,18 +162,33 @@ const PersonalizedRows: React.FC = () => {
 
   return (
     <>
+      {isClient && useAiRow && (
+        aiData.kind === "anime" ? (
+          <AnimeSlider title={`Because you love ${aiData.theme}`} anime={aiData.items} />
+        ) : (
+          <MediaSlider
+            title={`Because you love ${aiData.theme}`}
+            movies={aiData.items}
+            media_type={aiData.kind}
+            seeAllHref={null}
+          />
+        )
+      )}
+
       {/* Personalized "Because You Watched" Row */}
-      {isClient && becauseWatchedData && becauseWatchedData.items.length > 0 && (
+      {isClient && !useAiRow && becauseWatchedData && becauseWatchedData.items.length > 0 && (
         becauseWatchedData.kind === "anime" ? (
           <AnimeSlider
             title={becauseTitle}
             anime={becauseWatchedData.items}
+            seeAllHref={becauseSeeAll}
           />
         ) : (
           <MediaSlider
             title={becauseTitle}
             movies={becauseWatchedData.items}
             media_type={becauseWatchedData.kind}
+            seeAllHref={becauseSeeAll}
           />
         )
       )}

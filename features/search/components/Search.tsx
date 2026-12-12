@@ -122,14 +122,21 @@ interface NormalizedPage {
 const Search = ({
   initialQuery = "",
   initialType = "all",
+  initialGenres = [],
 }: {
   initialQuery?: string;
   initialType?: SearchFilters["contentType"];
+  initialGenres?: string[];
 }) => {
   const [query, setQuery] = useState(initialQuery);
   const [filters, setFilters] = useState<SearchFilters>(() => ({
     ...INITIAL_FILTERS,
     contentType: initialType,
+    selectedGenres:
+      initialType === "anime"
+        ? []
+        : initialGenres.map(Number).filter((id) => Number.isInteger(id) && id > 0),
+    animeGenres: initialType === "anime" ? initialGenres : [],
     // Anime results use their own sort options
     sortBy: initialType === "anime" ? "POPULARITY_DESC" : INITIAL_FILTERS.sortBy,
   }));

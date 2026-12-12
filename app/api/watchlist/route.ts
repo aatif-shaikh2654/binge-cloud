@@ -1,6 +1,7 @@
 import { AsyncWrapper, ErrorHandler } from "@/shared/lib/api-handler";
 import { getUserFromCookies } from "@/features/auth/server/auth";
 import { Watchlist } from "@/features/watchlist/server/Watchlist";
+import { invalidateRecommendations } from "@/features/recommendations/server/cache";
 import { NextResponse } from "next/server";
 
 export const GET = AsyncWrapper(async () => {
@@ -25,6 +26,7 @@ export const POST = AsyncWrapper(async (req) => {
     { ...cleanBody, userId },
     { upsert: true, new: true },
   );
+  await invalidateRecommendations(userId);
 
   return NextResponse.json(updated);
 });
@@ -47,5 +49,6 @@ export const DELETE = AsyncWrapper(async (req) => {
     id: Number(id),
     media_type: media_type as "movie" | "tv" | "anime",
   });
+  await invalidateRecommendations(userId);
   return NextResponse.json({ success: true });
 });

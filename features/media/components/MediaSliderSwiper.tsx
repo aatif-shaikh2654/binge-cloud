@@ -13,7 +13,7 @@ interface MediaSliderProps {
   title: string;
   className?: string;
   media_type?: string;
-  seeAllHref?: string;
+  seeAllHref?: string | null;
   showRank?: boolean;
 }
 
@@ -44,7 +44,11 @@ const MediaSliderSwiper: React.FC<MediaSliderProps> = ({
   return (
     <BaseSwiperSlider
       title={title}
-      seeAllHref={seeAllHref || (media_type ? `/${media_type}` : undefined)}
+      seeAllHref={
+        seeAllHref === null
+          ? undefined
+          : seeAllHref || (media_type ? `/${media_type}` : undefined)
+      }
       className={className}
       {...(showRank && { breakpoints: RANKED_BREAKPOINTS, slidesPerView: 1.5 })}
     >

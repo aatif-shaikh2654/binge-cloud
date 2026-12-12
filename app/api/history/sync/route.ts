@@ -3,6 +3,7 @@ import { getUserFromCookies } from "@/features/auth/server/auth";
 import { HistoryItem } from "@/features/history/store/useHistoryStore";
 import { History } from "@/features/history/server/History";
 import mongoose from "mongoose";
+import { invalidateRecommendations } from "@/features/recommendations/server/cache";
 import { NextResponse } from "next/server";
 
 export const POST = AsyncWrapper(async (req) => {
@@ -35,7 +36,8 @@ export const POST = AsyncWrapper(async (req) => {
         },
       };
     });
-    await History.bulkWrite(bulkOps);
+    const result = await History.bulkWrite(bulkOps);
+    if (result.upsertedCount > 0) await invalidateRecommendations(userId);
   }
 
   const history = await History.find({ userId }).sort({ watchedAt: -1 });

@@ -2,6 +2,7 @@ import { AsyncWrapper, ErrorHandler } from "@/shared/lib/api-handler";
 import { getUserFromCookies } from "@/features/auth/server/auth";
 import { User } from "@/features/auth/server/User";
 import { normalizeRecentSearches } from "@/features/search/utils/recentSearches";
+import { invalidateRecommendations } from "@/features/recommendations/server/cache";
 import { NextResponse } from "next/server";
 
 const requireUserId = async () => {
@@ -18,7 +19,6 @@ export const GET = AsyncWrapper(async () => {
   return NextResponse.json(user.recentSearches ?? []);
 });
 
-/** Replaces the whole list; the client owns ordering, dedupe and the cap. */
 export const PUT = AsyncWrapper(async (req) => {
   const userId = await requireUserId();
   const body = await req.json().catch(() => null);
@@ -32,5 +32,6 @@ export const PUT = AsyncWrapper(async (req) => {
     { new: true },
   ).select("recentSearches");
   if (!user) throw new ErrorHandler(401, "Unauthorized");
+  await invalidateRecommendations(userId);
   return NextResponse.json(user.recentSearches ?? []);
 });
