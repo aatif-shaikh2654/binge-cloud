@@ -5,6 +5,7 @@ import { type AniListMedia } from "@/features/anime/types/anilist";
 import { TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
 import { searchMedia } from "@/features/media/services/all.service";
 import { type TMDBMovie } from "@/features/media/types/tmdb";
+import { useRecentSearchStore } from "@/features/search/store/useRecentSearchStore";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { cn } from "@/shared/lib/utils";
 import { useQuery } from "@tanstack/react-query";
@@ -41,8 +42,6 @@ interface UnifiedPaletteItem {
   watchUrl: string;
 }
 
-const RECENT_SEARCHES_KEY = "binge-recent-searches";
-
 export function openGlobalSearch() {
   if (typeof window !== "undefined") {
     window.dispatchEvent(new CustomEvent("open-global-search"));
@@ -64,44 +63,21 @@ const GlobalCommandPalette: React.FC = () => {
   const [query, setQuery] = useState("");
   const [activeTab, setActiveTab] = useState<PaletteTab>("all");
   const [selectedIndex, setSelectedIndex] = useState(0);
-  const [recentSearches, setRecentSearches] = useState<string[]>([]);
+  const recentSearches = useRecentSearchStore((state) => state.terms);
+  const hydrateRecent = useRecentSearchStore((state) => state.hydrate);
+  const saveRecentSearch = useRecentSearchStore((state) => state.add);
+  const removeRecentSearch = useRecentSearchStore((state) => state.remove);
+  const clearRecentSearches = useRecentSearchStore((state) => state.clear);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const debouncedQuery = useDebounce(query.trim(), 280);
 
-  const readRecentSearches = useCallback((): string[] => {
-    try {
-      const saved = localStorage.getItem(RECENT_SEARCHES_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed)) return parsed.slice(0, 5);
-      }
-    } catch {
-      // Ignore storage errors
-    }
-    return [];
-  }, []);
-
   const openPalette = useCallback(() => {
-    setRecentSearches(readRecentSearches());
+    hydrateRecent();
     setSelectedIndex(0);
     setOpen(true);
-  }, [readRecentSearches]);
-
-  const saveRecentSearch = useCallback((term: string) => {
-    const clean = term.trim();
-    if (clean.length < 2) return;
-    try {
-      const saved = localStorage.getItem(RECENT_SEARCHES_KEY);
-      const prev: string[] = saved ? JSON.parse(saved) : [];
-      const next = [clean, ...prev.filter((item) => item.toLowerCase() !== clean.toLowerCase())].slice(0, 5);
-      localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(next));
-      setRecentSearches(next);
-    } catch {
-      // Ignore storage errors
-    }
-  }, []);
+  }, [hydrateRecent]);
 
   const closePalette = useCallback(() => {
     setOpen(false);
@@ -239,9 +215,13 @@ const GlobalCommandPalette: React.FC = () => {
     [closePalette, router, saveRecentSearch],
   );
 
-  const fullSearchUrl = query.trim()
-    ? `/search?q=${encodeURIComponent(query.trim())}`
-    : "/search";
+  const fullSearchUrl = (() => {
+    const params = new URLSearchParams();
+    if (query.trim()) params.set("q", query.trim());
+    if (activeTab !== "all") params.set("type", activeTab);
+    const qs = params.toString();
+    return qs ? `/search?${qs}` : "/search";
+  })();
 
   // Prefetch the highlighted result (arrow keys or hover) so opening it shows its
   // loading skeleton instantly; debounced so fast arrowing doesn't fire every row
@@ -403,10 +383,7 @@ const GlobalCommandPalette: React.FC = () => {
                     </h3>
                     <button
                       type="button"
-                      onClick={() => {
-                        localStorage.removeItem(RECENT_SEARCHES_KEY);
-                        setRecentSearches([]);
-                      }}
+                      onClick={clearRecentSearches}
                       className="text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
                     >
                       Clear all
@@ -414,15 +391,27 @@ const GlobalCommandPalette: React.FC = () => {
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {recentSearches.map((term) => (
-                      <button
+                      <div
                         key={term}
-                        type="button"
-                        onClick={() => setQuery(term)}
-                        className="inline-flex h-9 items-center gap-2 rounded-lg bg-muted px-3 text-sm font-medium text-foreground transition-colors hover:bg-foreground/10 cursor-pointer"
+                        className="inline-flex h-9 items-center rounded-lg bg-muted text-sm font-medium text-foreground transition-colors hover:bg-foreground/10"
                       >
-                        <Clock className="size-3.5 text-muted-foreground" />
-                        {term}
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => setQuery(term)}
+                          className="flex h-full items-center gap-2 pl-3 pr-1.5 cursor-pointer"
+                        >
+                          <Clock className="size-3.5 text-muted-foreground" />
+                          {term}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeRecentSearch(term)}
+                          aria-label={`Remove "${term}" from recent searches`}
+                          className="flex h-full items-center pl-1 pr-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                        >
+                          <X className="size-3.5" />
+                        </button>
+                      </div>
                     ))}
                   </div>
                 </section>

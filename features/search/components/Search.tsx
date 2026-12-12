@@ -20,12 +20,14 @@ import {
 import { TMDBMovie } from "@/features/media/types/tmdb";
 import { PosterGridSkeleton } from "@/features/media/components/MediaListSkeleton";
 import { SectionHeaderSkeleton } from "@/features/search/components/SearchSkeleton";
+import { useRecentSearchStore } from "@/features/search/store/useRecentSearchStore";
 import PageHeader from "@/shared/components/layout/PageHeader";
 import { useDebounce } from "@/shared/hooks/useDebounce";
 import { cn } from "@/shared/lib/utils";
 import { type MediaType } from "@/shared/types/common";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import {
+  Clock,
   Loader2,
   Search as SearchIcon,
   SlidersHorizontal,
@@ -117,13 +119,32 @@ interface NormalizedPage {
   animeResults: AniListMedia[];
 }
 
-const Search = ({ initialQuery = "" }: { initialQuery?: string }) => {
+const Search = ({
+  initialQuery = "",
+  initialType = "all",
+}: {
+  initialQuery?: string;
+  initialType?: SearchFilters["contentType"];
+}) => {
   const [query, setQuery] = useState(initialQuery);
-  const [filters, setFilters] = useState<SearchFilters>(INITIAL_FILTERS);
+  const [filters, setFilters] = useState<SearchFilters>(() => ({
+    ...INITIAL_FILTERS,
+    contentType: initialType,
+    // Anime results use their own sort options
+    sortBy: initialType === "anime" ? "POPULARITY_DESC" : INITIAL_FILTERS.sortBy,
+  }));
   const [showFilters, setShowFilters] = useState(false);
 
   const debouncedQuery = useDebounce(query, 450);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  const recentSearches = useRecentSearchStore((state) => state.terms);
+  const saveRecentSearch = useRecentSearchStore((state) => state.add);
+  const removeRecentSearch = useRecentSearchStore((state) => state.remove);
+  const clearRecentSearches = useRecentSearchStore((state) => state.clear);
+  useEffect(() => {
+    useRecentSearchStore.getState().hydrate();
+  }, []);
 
   const isAnimeMode = filters.contentType === "anime";
 
@@ -389,6 +410,9 @@ const Search = ({ initialQuery = "" }: { initialQuery?: string }) => {
                 type="search"
                 value={query}
                 onChange={(e) => setQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") saveRecentSearch(query);
+                }}
                 placeholder="Search movies, TV shows, anime..."
                 aria-label="Search titles"
                 className="w-full h-14 rounded-lg bg-background border border-border pl-12 pr-12 text-base font-semibold text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors [&::-webkit-search-cancel-button]:hidden"
@@ -437,6 +461,44 @@ const Search = ({ initialQuery = "" }: { initialQuery?: string }) => {
               </button>
             </div>
           </div>
+
+          {!query.trim() && recentSearches.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-muted-foreground mr-1">
+                Recent
+              </span>
+              {recentSearches.map((term) => (
+                <div
+                  key={term}
+                  className="inline-flex h-8 items-center rounded-lg bg-muted text-sm font-medium text-foreground transition-colors hover:bg-foreground/10"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setQuery(term)}
+                    className="flex h-full items-center gap-2 pl-3 pr-1.5 cursor-pointer"
+                  >
+                    <Clock className="size-3.5 text-muted-foreground" />
+                    {term}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeRecentSearch(term)}
+                    aria-label={`Remove "${term}" from recent searches`}
+                    className="flex h-full items-center pl-1 pr-2.5 text-muted-foreground hover:text-foreground cursor-pointer"
+                  >
+                    <X className="size-3.5" />
+                  </button>
+                </div>
+              ))}
+              <button
+                type="button"
+                onClick={clearRecentSearches}
+                className="h-8 px-2 text-xs font-semibold text-muted-foreground transition-colors hover:text-foreground cursor-pointer"
+              >
+                Clear all
+              </button>
+            </div>
+          )}
 
           {/* Content type tabs */}
           <div
@@ -495,8 +557,13 @@ const Search = ({ initialQuery = "" }: { initialQuery?: string }) => {
         )}
       </section>
 
-      {/* Results */}
-      <div className="px-6 lg:px-20 pt-8">
+      {/* Results: opening a result counts as a finished search */}
+      <div
+        className="px-6 lg:px-20 pt-8"
+        onClickCapture={() => {
+          if (trimmedQuery) saveRecentSearch(trimmedQuery);
+        }}
+      >
         {isLoading ? (
           <div className="flex flex-col gap-5" role="status" aria-label="Loading results">
             <SectionHeaderSkeleton />

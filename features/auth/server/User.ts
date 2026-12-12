@@ -4,6 +4,7 @@ export interface IUser extends Document {
   username?: string;
   email?: string;
   password?: string;
+  recentSearches?: string[];
   createdAt: Date;
   updatedAt: Date;
 }
@@ -26,6 +27,11 @@ const UserSchema = new Schema<IUser>(
       type: String,
       required: true,
       select: false, // By default do not include password in queries
+    },
+    recentSearches: {
+      type: [String],
+      default: [],
+      select: false, // Only the recent-searches route reads it
     },
   },
   {

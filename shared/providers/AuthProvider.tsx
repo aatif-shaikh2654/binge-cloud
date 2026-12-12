@@ -9,6 +9,7 @@ import { getHistory, syncHistory } from "@/features/history/services/history.ser
 import { getWatchlist, syncWatchlist } from "@/features/watchlist/services/watchlist.service";
 import { useHistoryStore } from "@/features/history/store/useHistoryStore";
 import { useWatchlistStore } from "@/features/watchlist/store/useWatchlistStore";
+import { useRecentSearchStore } from "@/features/search/store/useRecentSearchStore";
 
 interface AuthContextType {
   user: User | null;
@@ -130,6 +131,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, [historyData, syncHistoryMutation.isPending]);
 
+  // Merge this device's recent searches with the account's once per login
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    useRecentSearchStore.getState().syncWithAccount().catch(() => {
+      /* keep the local list if the account can't be reached */
+    });
+  }, [userId]);
+
   useEffect(() => {
     if (watchlistData && !syncWatchlistMutation.isPending) {
       useWatchlistStore.getState().setWatchlist(watchlistData);
@@ -148,6 +158,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     hasSyncedWatchlist.current = false;
     useHistoryStore.getState().clearHistory();
     useWatchlistStore.getState().setWatchlist([]);
+    useRecentSearchStore.getState().reset();
     toast.success("Logged out successfully!");
   };
 

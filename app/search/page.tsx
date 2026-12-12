@@ -9,12 +9,20 @@ export const metadata: Metadata = {
 const page = async ({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string | string[] }>;
+  searchParams: Promise<{ q?: string | string[]; type?: string | string[] }>;
 }) => {
-  const { q } = await searchParams;
+  const { q, type } = await searchParams;
   const initialQuery = typeof q === "string" ? q : "";
-  // Keyed so opening /search?q=... from the command palette resets the input
-  return <Search key={initialQuery} initialQuery={initialQuery} />;
+  const initialType =
+    type === "movie" || type === "tv" || type === "anime" ? type : "all";
+  // Keyed so opening /search?q=...&type=... from the command palette resets the input and tab
+  return (
+    <Search
+      key={`${initialType}:${initialQuery}`}
+      initialQuery={initialQuery}
+      initialType={initialType}
+    />
+  );
 };
 
 export default page;
