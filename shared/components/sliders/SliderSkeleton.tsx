@@ -40,7 +40,7 @@ export const SliderSkeleton = ({
   >
     <div className="flex items-end justify-between gap-4 mb-4 pe-6! lg:pe-20!">
       {title ? (
-        <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground truncate">
+        <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground line-clamp-2 md:line-clamp-1 break-words min-w-0">
           {title}
         </h2>
       ) : (

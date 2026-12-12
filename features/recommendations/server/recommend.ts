@@ -22,7 +22,7 @@ const PicksSchema = z.object({
   theme: z
     .string()
     .describe(
-      "A 2-5 word lowercase phrase that completes 'Because you love ...' and names the user's taste, e.g. 'slow-burn crime dramas' or 'mind-bending sci-fi'. No titles, no quotes.",
+      "A 2-4 word lowercase phrase that completes 'Because you love ...' and names the user's taste, e.g. 'slow-burn crime dramas' or 'mind-bending sci-fi'. No titles, no quotes, and no filler words like 'series', 'shows' or 'movies'.",
     ),
   picks: z
     .array(

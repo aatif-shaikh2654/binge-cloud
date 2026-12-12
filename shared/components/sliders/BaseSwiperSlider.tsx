@@ -81,8 +81,8 @@ const BaseSwiperSlider: React.FC<BaseSwiperSliderProps> = ({
               {subtitle}
             </span>
           )}
-          <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground flex items-center gap-2.5 truncate">
-            {title}
+          <h2 className="text-xl md:text-2xl font-black tracking-tight text-foreground flex items-center gap-2.5 min-w-0">
+            <span className="line-clamp-2 md:line-clamp-1 break-words">{title}</span>
             {titlePulse && (
               <span className="size-2 rounded-full bg-primary shrink-0" aria-hidden />
             )}
