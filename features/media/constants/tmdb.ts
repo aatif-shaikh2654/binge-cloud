@@ -1,6 +1,4 @@
-/**
- * TMDB API Constants
- */
+// Media Service API Constants
 
 export const TMDB_IMAGE_BASE_URL =
   process.env.NEXT_PUBLIC_TMDB_IMAGE_BASE_URL ||

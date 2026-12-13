@@ -204,10 +204,7 @@ export const getTopRatedAnime = (
 ): Promise<AniListPageResponse> =>
   getAnimeBySort(["SCORE_DESC"], page, perPage);
 
-/**
- * Fetch Anime Details.
- * Cached for 1 hour across requests, memoized per render pass with React cache.
- */
+// Fetch anime details (cached 1 hour across requests, memoized per render pass).
 export const getAnimeDetails = cache(
   async (id: number | string): Promise<AniListMediaDetail> => {
     const data = await fetchAniList<AniListDetailResponse>(

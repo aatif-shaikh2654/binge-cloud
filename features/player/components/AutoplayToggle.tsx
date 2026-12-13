@@ -5,9 +5,7 @@ import { cn } from "@/shared/lib/utils";
 import { SkipForward } from "lucide-react";
 import React from "react";
 
-/**
- * Turns the Up Next countdown and end-of-episode auto-advance on or off.
- */
+// Toggles the Up Next countdown and end-of-episode auto-advance.
 const AutoplayToggle: React.FC<{ className?: string }> = ({ className }) => {
   const autoPlayNext = usePlayerStore((s) => s.autoPlayNext);
   const setAutoPlayNext = usePlayerStore((s) => s.setAutoPlayNext);

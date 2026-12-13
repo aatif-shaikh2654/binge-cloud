@@ -13,9 +13,7 @@ const axiosInstance: AxiosInstance = axios.create({
   timeout: 50000,
 });
 
-/**
- * Dedicated instance for direct TMDB API calls (Server-side)
- */
+// Dedicated Axios instance for server-side media service API calls
 export const tmdbInstance: AxiosInstance = axios.create({
   baseURL: TMDB_BASE_URL,
   timeout: 15000,

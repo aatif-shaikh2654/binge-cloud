@@ -21,13 +21,7 @@ function pageKey(id: string) {
   return `${window.location.pathname}${window.location.search}|${id}`;
 }
 
-/**
- * Remembers where a Swiper was left and restores it when the user comes back to the page
- * (e.g. slider -> detail page -> back). Positions are kept per URL, so the same slider
- * on different pages (e.g. "Related" on two detail pages) is tracked separately.
- *
- * Spread the returned handlers onto <Swiper>.
- */
+// Remembers and restores per-URL Swiper scroll position across client navigation; spread onto <Swiper>.
 export function useSwiperPosition(id: string, mode: "free" | "slide" = "free") {
   const keyRef = useRef<string | null>(null);
   const pendingRef = useRef<SavedPosition | null>(null);

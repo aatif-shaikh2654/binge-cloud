@@ -87,8 +87,7 @@
   color-scheme: light;
 }
 
-/* Dark theme: Binge Cloud navy. Also used as a local scope (class="dark")
-   for areas that always sit on imagery or video, e.g. heroes and the player. */
+/* Dark theme: Binge Cloud navy, also used locally via class="dark" over imagery or video. */
 .dark {
   --background: #04070d;
   --foreground: #f5f8fc;

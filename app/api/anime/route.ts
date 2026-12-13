@@ -15,11 +15,7 @@ interface CacheEntry {
 const routeCache = new Map<string, CacheEntry>();
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Proxy for AniList GraphQL API.
- * Forwards POST requests with { query, variables } to AniList,
- * keeping server headers protected server-side and caching queries.
- */
+// Proxy for the anime GraphQL API; forwards POST { query, variables } with protected headers and caching.
 export const POST = AsyncWrapper(async (request: NextRequest) => {
   let body: { query?: string; variables?: Record<string, unknown> };
   try {

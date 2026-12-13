@@ -97,9 +97,7 @@ const UpNextOverlayCard: React.FC<Omit<UpNextOverlayProps, "visible">> = ({
   );
 };
 
-/**
- * Floating Up Next countdown card rendered near the end of an episode.
- */
+// Floating Up Next countdown card rendered near the end of an episode.
 const UpNextOverlay: React.FC<UpNextOverlayProps> = ({
   visible,
   ...rest

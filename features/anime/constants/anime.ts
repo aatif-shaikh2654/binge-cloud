@@ -1,6 +1,4 @@
-/**
- * Anime Streaming Server Constants
- */
+// Anime Streaming Server Constants
 
 export interface AnimeServer {
   id: string;

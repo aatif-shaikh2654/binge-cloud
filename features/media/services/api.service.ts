@@ -15,11 +15,7 @@ interface ApiServiceOptions<TPayload = unknown> extends AxiosRequestConfig {
   payload?: TPayload;
 }
 
-/**
- * Main API Service that communicates with TMDB and internal APIs.
- * - For internal API routes (starting with "/api"): Calls axiosInstance directly.
- * - TMDB routes: Queried directly via tmdbInstance on the server, and proxied via local API route (/api/movies) on the client.
- */
+// Main API service: calls internal /api routes directly and proxies external media routes on the client.
 export const ApiService = async <TResponse, TPayload = unknown>(
   options: ApiServiceOptions<TPayload>,
 ): Promise<TResponse> => {

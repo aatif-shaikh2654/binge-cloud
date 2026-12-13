@@ -9,9 +9,7 @@ export interface TvEpisodeTarget {
   episode: number;
 }
 
-/**
- * Computes the adjacent TV episode across season boundaries.
- */
+// Computes the adjacent TV episode across season boundaries.
 export function getAdjacentTvEpisode(
   seasons: TMDBSeason[] | undefined,
   currentSeason: number,
@@ -69,9 +67,7 @@ export function getAdjacentTvEpisode(
   return null;
 }
 
-/**
- * Saves progress locally, then sends it via navigator.sendBeacon so it survives the tab closing.
- */
+// Saves progress locally and sends it via navigator.sendBeacon so it survives tab closing.
 export function flushHistoryBeacon(item: HistoryItem) {
   useHistoryStore.getState().addToHistory(item, { syncServer: false });
   // Send the merged entry so episodes marked watched by the store reach the server too

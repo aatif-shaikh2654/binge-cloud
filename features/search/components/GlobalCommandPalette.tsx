@@ -54,9 +54,7 @@ export function openMoodPicker() {
   }
 }
 
-/**
- * Unified Cmd/Ctrl+K search overlay across TMDB (movies & TV) and AniList (anime).
- */
+// Unified Cmd/Ctrl+K search overlay across movies, series, and anime.
 const GlobalCommandPalette: React.FC = () => {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -223,8 +221,7 @@ const GlobalCommandPalette: React.FC = () => {
     return qs ? `/search?${qs}` : "/search";
   })();
 
-  // Prefetch the highlighted result (arrow keys or hover) so opening it shows its
-  // loading skeleton instantly; debounced so fast arrowing doesn't fire every row
+  // Debounced prefetch of the highlighted result so its skeleton loads immediately.
   const highlightedUrl = unifiedResults[selectedIndex]?.detailUrl;
   useEffect(() => {
     if (!highlightedUrl) return;

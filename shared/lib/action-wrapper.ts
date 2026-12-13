@@ -1,11 +1,7 @@
 import { getUserFromCookies } from "@/features/auth/server/auth";
 import connectToDatabase from "@/shared/lib/db";
 
-/**
- * A middleware-like wrapper for Next.js Server Actions or server-side functions.
- * It automatically checks authentication, connects to the database, wraps in a
- * try-catch block, and serializes the Mongoose document results to plain JSON objects.
- */
+// Server Action wrapper: enforces auth, connects to DB, catches errors, and returns plain JSON.
 export function withAuthAndDB<Args extends unknown[], ReturnType>(
   handler: (userId: string, ...args: Args) => Promise<ReturnType>,
 ) {

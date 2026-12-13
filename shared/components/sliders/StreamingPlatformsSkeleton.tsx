@@ -7,10 +7,7 @@ interface StreamingPlatformsSkeletonProps {
   className?: string;
 }
 
-/**
- * Matches StreamingPlatformsSwiper: BaseSwiperSlider header and 16:9 logo tiles.
- * Tile widths mirror its breakpoints (2.2 → 5.2 per view, 16px then 20px gaps).
- */
+// Matches StreamingPlatformsSwiper: BaseSwiperSlider header and 16:9 logo tiles (2.2 -> 5.2 per view).
 export default function StreamingPlatformsSkeleton({ className }: StreamingPlatformsSkeletonProps) {
   return (
     <section

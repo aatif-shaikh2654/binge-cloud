@@ -1,8 +1,6 @@
 import { Globe, type LucideIcon } from "lucide-react";
 
-/**
- * Video Player Server Constants
- */
+// Video Player Server Constants
 
 export interface PlayerServer {
   name: string;

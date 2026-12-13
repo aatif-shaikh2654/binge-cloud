@@ -27,10 +27,7 @@ const ratelimit = redis
       })
   : null;
 
-/**
- * Custom error class for API-related errors.
- * Allows specifying a status code and optional details.
- */
+// Custom error class for API errors with status code and optional details.
 export class ErrorHandler extends Error {
   constructor(
     public status: number,
@@ -42,11 +39,7 @@ export class ErrorHandler extends Error {
   }
 }
 
-/**
- * Higher-order function to wrap API route handlers with error handling.
- * Automatically catches ApiError and returns the appropriate response,
- * and handles unexpected errors with a generic 500 response.
- */
+// Wraps API route handlers with rate limiting, error normalization, and 500 fallback.
 export function AsyncWrapper(
   handler: (req: NextRequest) => Promise<NextResponse>,
 ) {

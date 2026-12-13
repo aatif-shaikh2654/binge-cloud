@@ -136,8 +136,7 @@ export const useHistoryStore = create<HistoryState>()(
                 mergedItem.duration = existingItem.duration;
               }
             } else {
-              // Leaving an episode: it counts as watched if it was played to the end,
-              // or if the user moved forward from a server that never reports progress.
+              // Leaving an episode marks it watched if finished or if the user advanced on a non-tracking server.
               const leftKey = historyEpisodeKey(existingItem);
               const finished = hasFinishedEpisode(existingItem);
               const movedOnWithoutTracking =

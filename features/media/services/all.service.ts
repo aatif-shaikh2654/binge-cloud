@@ -18,9 +18,7 @@ const mediaDetailsServerCache = new Map<
   { data: TMDBMovie; timestamp: number }
 >();
 
-/**
- * Helper to fetch a movie/show logo path directly from TMDB
- */
+// Helper to fetch a movie/show logo path directly from the media service
 export const fetchMovieLogo = async (
   id: number,
   type: MediaType,
@@ -44,9 +42,7 @@ export const fetchMovieLogo = async (
   }
 };
 
-/**
- * Service to fetch trending movies/series/all from TMDB
- */
+// Service to fetch trending movies/series/all from the media service
 export const getTrendingMovies = async (
   page: number = 1,
 ): Promise<TMDBResponse<TMDBMovie>> => {
@@ -77,9 +73,7 @@ export const getTrendingMovies = async (
   return trending;
 };
 
-/**
- * Service to fetch trending media by type and time window
- */
+// Service to fetch trending media by type and time window
 export const getTrendingMedia = async (
   type: "movie" | "tv" | "all",
   timeWindow: "day" | "week" = "day",
@@ -92,9 +86,7 @@ export const getTrendingMedia = async (
   });
 };
 
-/**
- * Service to fetch popular movies
- */
+// Service to fetch popular movies
 export const getPopularMovies = async (
   page: number = 1,
 ): Promise<TMDBResponse<TMDBMovie>> => {
@@ -105,9 +97,7 @@ export const getPopularMovies = async (
   });
 };
 
-/**
- * Service to fetch movie/TV show videos (trailers)
- */
+// Service to fetch movie/TV show videos (trailers)
 export const getMovieVideos = async (
   id: number,
   type: MediaType,
@@ -134,9 +124,7 @@ export const getMovieVideos = async (
   });
 };
 
-/**
- * Service to fetch a list of movies or TV shows
- */
+// Service to fetch a list of movies or TV shows
 export const getMediaList = async (
   type: MediaType,
   category: string = "popular",
@@ -149,10 +137,7 @@ export const getMediaList = async (
   });
 };
 
-/**
- * Service to fetch media details.
- * Memoized per render pass with React cache and cached briefly on the server.
- */
+// Service to fetch media details (memoized per render pass and cached briefly on the server)
 export const getMediaDetails = cache(
   async (id: string | number, type: MediaType): Promise<TMDBMovie> => {
     const isServer = typeof window === "undefined";
@@ -188,9 +173,7 @@ export const getMediaDetails = cache(
   },
 );
 
-/**
- * Service to fetch media credits (casting)
- */
+// Service to fetch media credits (casting)
 export const getMediaCredits = async (
   id: string | number,
   type: MediaType,
@@ -201,9 +184,7 @@ export const getMediaCredits = async (
   });
 };
 
-/**
- * Service to fetch season details (episodes)
- */
+// Service to fetch season details (episodes)
 export const getSeasonDetails = async (
   tvId: string | number,
   seasonNumber: number,
@@ -214,9 +195,7 @@ export const getSeasonDetails = async (
   });
 };
 
-/**
- * Service to search for movies, TV shows, and people
- */
+// Service to search for movies, TV shows, and people
 export const searchMedia = async (
   query: string,
   page: number = 1,
@@ -228,9 +207,7 @@ export const searchMedia = async (
   });
 };
 
-/**
- * Service to discover media with advanced filters
- */
+// Service to discover media with advanced filters
 export const discoverMedia = async (
   type: MediaType,
   params: {
@@ -255,9 +232,7 @@ export const discoverMedia = async (
     params: { ...params, include_adult: false },
   });
 };
-/**
- * Service to fetch similar media (recommendations)
- */
+// Service to fetch similar media (recommendations)
 export const getSimilarMedia = async (
   id: string | number,
   type: MediaType,
@@ -270,9 +245,7 @@ export const getSimilarMedia = async (
   });
 };
 
-/**
- * Service to fetch person details
- */
+// Service to fetch person details
 export const getPersonDetails = cache(
   async (id: string | number): Promise<TMDBPerson> => {
     return ApiService<TMDBPerson>({
@@ -282,9 +255,7 @@ export const getPersonDetails = cache(
   },
 );
 
-/**
- * Service to fetch person combined credits (movies and TV shows)
- */
+// Service to fetch person combined credits (movies and TV shows)
 export const getPersonCredits = async (
   id: string | number,
 ): Promise<TMDBPersonCredits> => {

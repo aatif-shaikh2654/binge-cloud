@@ -20,10 +20,7 @@ import React, { useSyncExternalStore } from "react";
 
 const emptySubscribe = () => () => {};
 
-/**
- * Personalized home rows: "Because you love" (AI picks when logged in, otherwise top genres
- * across recent history), or "Inspired by" from the watchlist when there is no history yet.
- */
+// Personalized home rows driven by AI picks, recent watch history, or watchlist items.
 const PersonalizedRows: React.FC = () => {
   const isClient = useSyncExternalStore(
     emptySubscribe,

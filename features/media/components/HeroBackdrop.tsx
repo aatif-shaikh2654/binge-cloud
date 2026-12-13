@@ -18,10 +18,7 @@ interface HeroBackdropProps {
   imageClassName?: string;
 }
 
-/**
- * Detail hero artwork: sits on the right ~66% on desktop and fades into the page,
- * full-bleed at the top on mobile. Plays trailers muted with a volume control.
- */
+// Detail hero artwork (right ~66% on desktop, full-bleed on mobile) with muted trailer playback.
 const HeroBackdrop: React.FC<HeroBackdropProps> = ({
   details,
   imageUrl,

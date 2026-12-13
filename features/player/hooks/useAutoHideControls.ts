@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-/**
- * Automatically hides player overlay controls after a short period of inactivity.
- * Keeps controls visible while hovered or when a sheet/menu is pinned open.
- */
+// Automatically hides player overlay controls after inactivity unless hovered or pinned.
 export function useAutoHideControls(delayMs = 3200, isPinned = false) {
   const [visible, setVisible] = useState(true);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);

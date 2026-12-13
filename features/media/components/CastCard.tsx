@@ -26,10 +26,7 @@ export const AVATAR_BREAKPOINTS = {
 };
 export const AVATAR_SLIDES_PER_VIEW = 2.2;
 
-/**
- * Skeleton for a cast / character row, shaped like BaseSwiperSlider + AvatarCard.
- * Slide widths follow AVATAR_BREAKPOINTS: (row width - gaps) / slidesPerView.
- */
+// Skeleton for a cast/character row matching BaseSwiperSlider + AvatarCard and AVATAR_BREAKPOINTS.
 export const AvatarRowSkeleton: React.FC<{ title: string; className?: string }> = ({
   title,
   className,

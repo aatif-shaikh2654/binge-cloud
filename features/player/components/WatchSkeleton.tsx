@@ -8,11 +8,7 @@ interface WatchSkeletonProps {
   variant?: "media" | "anime";
 }
 
-/**
- * Matches Watch / AnimeWatch: the collapsed notch bubble (back, title, settings)
- * floating top-center over a full-screen player in its "Initializing" state.
- * Always dark, like the player. Both variants share the same layout.
- */
+// Matches Watch / AnimeWatch notch bubble over the initializing full-screen player.
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export default function WatchSkeleton(_props: WatchSkeletonProps) {
   const router = useRouter();

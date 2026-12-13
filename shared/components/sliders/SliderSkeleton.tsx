@@ -10,10 +10,7 @@ interface SliderSkeletonProps {
   ranked?: boolean;
 }
 
-/*
- * Slide widths mirror Swiper's math for BaseSwiperSlider's breakpoints:
- * (row width - (slidesPerView - 1) * spaceBetween) / slidesPerView.
- */
+// Slide widths mirror Swiper's formula: (row width - (slidesPerView - 1) * spaceBetween) / slidesPerView.
 
 /** BaseSwiperSlider DEFAULT_BREAKPOINTS (2.2 → 8.2 per view, 16px then 20px gaps). */
 const POSTER_ROW_CLASS = "flex gap-4 lg:gap-5 overflow-hidden";

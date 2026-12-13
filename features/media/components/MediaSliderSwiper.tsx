@@ -17,9 +17,7 @@ interface MediaSliderProps {
   showRank?: boolean;
 }
 
-// Ranked rows give each slide extra room on the left for the big number.
-// Phones: poster matches a regular card's poster. Tablet/desktop: poster (title inside)
-// is as tall as a regular card's poster + title.
+// Ranked rows reserve left space for the big rank number across breakpoints.
 const RANKED_BREAKPOINTS = {
   0: { slidesPerView: 1.5, spaceBetween: 12 },
   480: { slidesPerView: 1.9, spaceBetween: 16 },
@@ -67,10 +65,7 @@ const MediaSliderSwiper: React.FC<MediaSliderProps> = ({
   );
 };
 
-/**
- * Top-10 slide: a large outlined rank number with the poster overlapping its right side.
- * The number is bottom-aligned with the poster (the title is drawn inside the poster).
- */
+// Top-10 slide with a large outlined rank number tucked behind the poster's left edge.
 function RankedSlide({ rank, children }: { rank: number; children: React.ReactNode }) {
   return (
     <div className="relative pl-[78px] md:pl-[100px]">
@@ -79,8 +74,7 @@ function RankedSlide({ rank, children }: { rank: number; children: React.ReactNo
         aria-hidden
         className={cn(
           "absolute inset-y-0 left-0 z-0 flex w-[78px] md:w-[100px] items-end pointer-events-none",
-          // Every slide keeps the same left room so all posters are the same size;
-          // a two-digit rank starts at the left and tucks behind the poster instead.
+          // Keep uniform left space across slides; two-digit ranks start left and tuck behind the poster.
           rank < 10 ? "justify-end" : "justify-start",
         )}
       >

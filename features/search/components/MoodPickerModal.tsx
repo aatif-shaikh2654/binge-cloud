@@ -129,9 +129,7 @@ const MEDIA_LABEL: Record<string, string> = {
   anime: "Anime",
 };
 
-/**
- * Interactive 3-step Mood Picker modal to help indecisive users find 3 tailored picks.
- */
+// Interactive 3-step Mood Picker modal to help indecisive users find 3 tailored picks.
 const MoodPickerModal: React.FC = () => {
   const router = useRouter();
   const { toggleWatchlist, isInWatchlist } = useWatchlistStore();

@@ -7,9 +7,7 @@ export interface JWTPayload {
 
 const JWT_SECRET = process.env.JWT_SECRET || "";
 
-/**
- * Generates a signed JWT token for the user.
- */
+// Generates a signed JWT token for the user.
 export function generateToken(payload: JWTPayload, expiresIn: string = "30d"): string {
   if (!JWT_SECRET) {
     throw new Error("JWT_SECRET is not configured");
@@ -17,9 +15,7 @@ export function generateToken(payload: JWTPayload, expiresIn: string = "30d"): s
   return jwt.sign(payload, JWT_SECRET, { expiresIn: expiresIn as jwt.SignOptions["expiresIn"] });
 }
 
-/**
- * Generates a signed refresh token for the user (no expiry).
- */
+// Generates a signed refresh token for the user (no expiry).
 export function generateRefreshToken(payload: JWTPayload): string {
   const refreshSecret = process.env.JWT_REFRESH_SECRET || JWT_SECRET;
   if (!refreshSecret) {
@@ -28,9 +24,7 @@ export function generateRefreshToken(payload: JWTPayload): string {
   return jwt.sign(payload, refreshSecret);
 }
 
-/**
- * Stores the access JWT token in a cookie.
- */
+// Stores the access JWT token in a cookie.
 export async function setAuthCookie(token: string): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set("token", token, {
@@ -42,9 +36,7 @@ export async function setAuthCookie(token: string): Promise<void> {
   });
 }
 
-/**
- * Stores the refresh token in a cookie with no expiry.
- */
+// Stores the refresh token in a cookie with no expiry.
 export async function setRefreshTokenCookie(refreshToken: string): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.set("refreshToken", refreshToken, {
@@ -56,34 +48,26 @@ export async function setRefreshTokenCookie(refreshToken: string): Promise<void>
   });
 }
 
-/**
- * Deletes both the auth and refresh cookies.
- */
+// Deletes both the auth and refresh cookies.
 export async function deleteAuthCookies(): Promise<void> {
   const cookieStore = await cookies();
   cookieStore.delete("token");
   cookieStore.delete("refreshToken");
 }
 
-/**
- * Retrieves the raw JWT token string from the server cookies.
- */
+// Retrieves the raw JWT token string from the server cookies.
 export async function getAuthToken(): Promise<string | null> {
   const cookieStore = await cookies();
   return cookieStore.get("token")?.value || null;
 }
 
-/**
- * Retrieves the raw refresh token string from the server cookies.
- */
+// Retrieves the raw refresh token string from the server cookies.
 export async function getRefreshToken(): Promise<string | null> {
   const cookieStore = await cookies();
   return cookieStore.get("refreshToken")?.value || null;
 }
 
-/**
- * Verifies an access JWT token and returns the decoded payload if valid.
- */
+// Verifies an access JWT token and returns the decoded payload if valid.
 export function verifyToken(token: string): JWTPayload | null {
   try {
     if (!JWT_SECRET) {
@@ -96,9 +80,7 @@ export function verifyToken(token: string): JWTPayload | null {
   }
 }
 
-/**
- * Verifies a refresh token and returns the decoded payload if valid.
- */
+// Verifies a refresh token and returns the decoded payload if valid.
 export function verifyRefreshToken(token: string): JWTPayload | null {
   try {
     const refreshSecret = process.env.JWT_REFRESH_SECRET || JWT_SECRET;
@@ -112,10 +94,7 @@ export function verifyRefreshToken(token: string): JWTPayload | null {
   }
 }
 
-/**
- * Gets the decoded user data from the cookies if authenticated.
- * If the access token has expired, it automatically refreshes it using the refresh token.
- */
+// Gets the decoded user payload from cookies, refreshing via the refresh token if expired.
 export async function getUserFromCookies(): Promise<JWTPayload | null> {
   const token = await getAuthToken();
   if (token) {

@@ -173,9 +173,7 @@ const AnimePlayer: React.FC<AnimePlayerProps> = ({
     [],
   );
 
-  // Save the last known progress of the episode/server being left. Effect cleanups run
-  // before propsRef is updated, so the payload still describes the previous episode.
-  // Local only: a server write here could land after the new episode's entry.
+  // Save previous episode progress locally before propsRef updates (server sync could race with new episode).
   useEffect(() => {
     return () => {
       const { currentTime, duration } = latestProgressRef.current;

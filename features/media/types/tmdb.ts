@@ -1,6 +1,4 @@
-/**
- * Type definitions for TMDB API entities
- */
+// Type definitions for media service entities
 
 import { type MediaType } from "@/shared/types/common";
 

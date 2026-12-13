@@ -11,9 +11,7 @@ interface SlowStreamPromptProps {
   delayMs?: number;
 }
 
-/**
- * Displays a 1-click fallback prompt if an embed server takes too long to initialize.
- */
+// Displays a 1-click fallback prompt if an embed server takes too long to initialize.
 const SlowStreamPrompt: React.FC<SlowStreamPromptProps> = ({
   isLoaded,
   serverKey,

@@ -54,10 +54,7 @@ interface PageHeaderSkeletonProps {
   className?: string;
 }
 
-/**
- * Matches PageHeader. Static titles are rendered as real text so the header
- * does not change when the page arrives; dynamic titles become skeleton bars.
- */
+// Matches PageHeader: static titles render as text, dynamic titles render as skeleton bars.
 export const PageHeaderSkeleton = ({
   title,
   description,

@@ -2,11 +2,7 @@ import { TMDB_BASE_URL } from "@/features/media/constants/tmdb";
 import { AsyncWrapper, ErrorHandler } from "@/shared/lib/api-handler";
 import { NextRequest, NextResponse } from "next/server";
 
-/**
- * Proxy API for TMDB
- * Expects 'endpoint' as a query parameter (e.g., endpoint=3/movie/popular)
- * All other query parameters are forwarded to TMDB
- */
+// Proxy API for the media service; expects 'endpoint' query param and forwards all other params.
 export const GET = AsyncWrapper(async (request: NextRequest) => {
   const searchParams = request.nextUrl.searchParams;
   const endpoint = searchParams.get("endpoint");
