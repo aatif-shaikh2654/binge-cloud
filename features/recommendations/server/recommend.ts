@@ -48,7 +48,8 @@ Rules:
 - Recommend only {kindLabel}.
 - Never recommend anything listed under "Watched" or "Saved".
 - Prefer titles that match the tone, themes and pacing of their most recent viewing, not just the genre.
-- Mix well-known favourites with a few strong lesser-known picks. Only real, released titles.
+- Today is {today}. Recommend the newest titles you know of: strongly prefer ones released in the last two years, and include older titles only if there are not enough recent ones that fit.
+- Mix big recent releases with a few strong lesser-known picks. Only real, released titles.
 - Use the exact official title so it can be looked up in a catalogue.`,
   ],
   [
@@ -221,6 +222,7 @@ async function loadOrGenerate(
     );
     const result = await chain.invoke({
       kindLabel: KIND_LABEL[profile.kind],
+      today: now.toISOString().slice(0, 10),
       count: PICK_COUNT,
       watched: formatList(profile.watched),
       saved: formatList(profile.saved),
