@@ -13,7 +13,7 @@ const HeroSkeleton: React.FC<HeroSkeletonProps> = ({ variant = "media" }) => {
   const isAnime = variant === "anime";
 
   return (
-    <section className="relative -mt-16 w-full h-[calc(82vh+4rem)] min-h-[664px] lg:min-h-[584px] lg:h-screen lg:max-h-[924px] overflow-hidden bg-background">
+    <section className="relative -mt-16 w-full h-[calc(82dvh+4rem)] min-h-[664px] lg:min-h-[584px] lg:h-screen lg:max-h-[924px] overflow-hidden bg-background">
       {/* Mobile: full-bleed poster with details at the bottom */}
       <div className="absolute inset-0 bg-muted/60 animate-pulse lg:hidden" />
       <div className="absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-background from-15% via-background/70 to-transparent lg:hidden" />

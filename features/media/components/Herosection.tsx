@@ -1,11 +1,16 @@
 "use client";
 
-import { TMDB_GENRES, TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
-import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
 import { useHistoryStore } from "@/features/history/store/useHistoryStore";
-import { useWatchlistStore } from "@/features/watchlist/store/useWatchlistStore";
+import GenreBadge from "@/features/media/components/GenreBadge";
+import { TMDB_GENRES, TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
 import { type TMDBMovie } from "@/features/media/types/tmdb";
+import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
+import { useWatchlistStore } from "@/features/watchlist/store/useWatchlistStore";
 import { Button } from "@/shared/components/ui/button";
+import {
+    getSavedSwiperIndex,
+    useSwiperPosition,
+} from "@/shared/hooks/useSwiperPosition";
 import { cn } from "@/shared/lib/utils";
 import { Bookmark, Play, Plus, Star } from "lucide-react";
 import Image from "next/image";
@@ -16,13 +21,8 @@ import { FaPlay } from "react-icons/fa";
 import { FiAlertCircle } from "react-icons/fi";
 import { toast } from "sonner";
 import type { Swiper as SwiperType } from "swiper";
-import GenreBadge from "@/features/media/components/GenreBadge";
 import { Autoplay, EffectFade } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
-import {
-  getSavedSwiperIndex,
-  useSwiperPosition,
-} from "@/shared/hooks/useSwiperPosition";
 
 // Import Swiper styles
 import { MediaType } from "@/shared/types/common";
@@ -71,7 +71,7 @@ const Herosection: React.FC<HerosectionProps> = ({ movies }) => {
   };
 
   return (
-    <section className="relative -mt-16 w-full h-[calc(82vh+4rem)] min-h-[664px] lg:min-h-[584px] lg:h-screen lg:max-h-[924px] overflow-hidden bg-background">
+    <section className="relative -mt-16 w-full h-[calc(82dvh+4rem)] min-h-[664px] lg:min-h-[584px] lg:h-screen lg:max-h-[924px] overflow-hidden bg-background">
       <Swiper
         modules={[Autoplay, EffectFade]}
         effect="fade"

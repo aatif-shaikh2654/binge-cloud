@@ -1,10 +1,15 @@
 "use client";
 
 import { FORMAT_LABEL, STATUS_LABEL } from "@/features/anime/constants/anilist";
+import { type AniListMedia } from "@/features/anime/types/anilist";
+import { useHistoryStore } from "@/features/history/store/useHistoryStore";
+import GenreBadge from "@/features/media/components/GenreBadge";
 import { TMDB_IMAGE_BASE_URL } from "@/features/media/constants/tmdb";
 import { useWatchNavigation } from "@/features/player/hooks/useWatchNavigation";
-import { useHistoryStore } from "@/features/history/store/useHistoryStore";
-import { type AniListMedia } from "@/features/anime/types/anilist";
+import {
+    getSavedSwiperIndex,
+    useSwiperPosition,
+} from "@/shared/hooks/useSwiperPosition";
 import { cn } from "@/shared/lib/utils";
 import { Play, Star } from "lucide-react";
 import Image from "next/image";
@@ -14,13 +19,8 @@ import React, { useEffect, useState } from "react";
 import { FaPlay } from "react-icons/fa";
 import { FiAlertCircle } from "react-icons/fi";
 import type { Swiper as SwiperType } from "swiper";
-import GenreBadge from "@/features/media/components/GenreBadge";
 import { Autoplay, EffectFade } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
-import {
-  getSavedSwiperIndex,
-  useSwiperPosition,
-} from "@/shared/hooks/useSwiperPosition";
 
 import "swiper/css";
 import "swiper/css/effect-fade";
@@ -51,7 +51,7 @@ const AnimeHero: React.FC<AnimeHeroProps> = ({ anime }) => {
   if (displayAnime.length === 0) return null;
 
   return (
-    <section className="relative -mt-16 w-full h-[calc(82vh+4rem)] min-h-[664px] lg:min-h-[584px] lg:h-screen lg:max-h-[924px] overflow-hidden bg-background">
+    <section className="relative -mt-16 w-full h-[calc(82dvh+4rem)] min-h-[664px] lg:min-h-[584px] lg:h-screen lg:max-h-[924px] overflow-hidden bg-background">
       <Swiper
         modules={[Autoplay, EffectFade]}
         effect="fade"
