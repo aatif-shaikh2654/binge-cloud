@@ -171,6 +171,7 @@ const Watch: React.FC<WatchProps> = ({ id, tmdbType, seasons, details }) => {
   }, [isNotchOpen]);
 
   const mediaTitle = details?.title || details?.name || "Now Playing";
+  const hasEpisodes = tmdbType === "tv" && !!seasons;
 
   return (
     <div className="dark fixed inset-0 z-1000 bg-black text-foreground">
@@ -178,7 +179,9 @@ const Watch: React.FC<WatchProps> = ({ id, tmdbType, seasons, details }) => {
       <div
         className={`fixed left-1/2 top-3 z-100 -translate-x-1/2 overflow-hidden rounded-[22px] bg-muted shadow-[0_8px_32px_-8px_rgba(0,0,0,0.6)] transition-all duration-300 ease-out ${
           isNotchOpen
-            ? "w-[min(620px,calc(100vw-16px))]"
+            ? hasEpisodes
+              ? "w-[min(620px,calc(100vw-16px))]"
+              : "w-[min(360px,calc(100vw-16px))]"
             : "w-fit max-w-[min(360px,calc(100vw-24px))]"
         }`}
       >
@@ -217,7 +220,7 @@ const Watch: React.FC<WatchProps> = ({ id, tmdbType, seasons, details }) => {
           <div className="border-t border-foreground/10 px-2 py-2 whitespace-nowrap animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="flex flex-wrap items-center justify-center gap-1">
               <div className="flex flex-wrap items-center justify-center gap-1">
-                {tmdbType === "tv" && seasons && (
+                {hasEpisodes && (
                   <div className="flex items-center gap-0.5 rounded-full bg-white/[0.06] p-1 ring-1 ring-white/10">
                     <button
                       onClick={() =>
@@ -259,10 +262,12 @@ const Watch: React.FC<WatchProps> = ({ id, tmdbType, seasons, details }) => {
                   </div>
                 )}
 
-                <span
-                  aria-hidden
-                  className="mx-1 hidden h-6 w-px bg-white/10 sm:block"
-                />
+                {hasEpisodes && (
+                  <span
+                    aria-hidden
+                    className="mx-1 hidden h-6 w-px bg-white/10 sm:block"
+                  />
+                )}
 
                 {tmdbType === "tv" && <AutoplayToggle />}
 
