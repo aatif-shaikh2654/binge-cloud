@@ -1,11 +1,5 @@
 import { getHistory } from "@/app/actions";
-import Herosection from "@/features/media/components/Herosection";
-import { SliderSkeleton } from "@/shared/components/sliders/SliderSkeleton";
-import StreamingPlatformsSkeleton from "@/shared/components/sliders/StreamingPlatformsSkeleton";
 import { WatchHistorySkeleton } from "@/features/history/components/WatchHistory";
-import nextDynamic from "next/dynamic";
-import { after } from "next/server";
-import { Suspense } from "react";
 import {
   discoverMedia,
   getMediaDetails,
@@ -14,6 +8,12 @@ import {
   getTrendingMovies,
   type TMDBMovie,
 } from "@/features/media";
+import Herosection from "@/features/media/components/Herosection";
+import { SliderSkeleton } from "@/shared/components/sliders/SliderSkeleton";
+import StreamingPlatformsSkeleton from "@/shared/components/sliders/StreamingPlatformsSkeleton";
+import nextDynamic from "next/dynamic";
+import { after } from "next/server";
+import { Suspense } from "react";
 
 const WatchHistory = nextDynamic(
   () => import("@/features/history/components/WatchHistory"),

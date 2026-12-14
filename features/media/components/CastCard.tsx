@@ -46,7 +46,7 @@ export const AvatarRowSkeleton: React.FC<{ title: string; className?: string }> 
         {[...Array(11)].map((_, i) => (
           <div
             key={i}
-            className="w-[calc((100%-19.2px)/2.2)] min-[480px]:w-[calc((100%-28.8px)/2.8)] sm:w-[calc((100%-52px)/3.6)] md:w-[calc((100%-68px)/4.4)] lg:w-[calc((100%-105.6px)/5.4)] xl:w-[calc((100%-129.6px)/6.4)] 2xl:w-[calc((100%-153.6px)/7.4)] min-[1920px]:w-[calc((100%-177.6px)/8.4)] shrink-0 pt-1 pb-2 flex flex-col items-center gap-3"
+            className="w-[calc((100%-19.2px)/2.2)] min-[480px]:w-[calc((100%-28.8px)/2.8)] sm:w-[calc((100%-52px)/3.6)] md:w-[calc((100%-68px)/4.4)] lg:w-[calc((100%-105.6px)/5.4)] xl:w-[calc((100%-129.6px)/6.4)] 2xl:w-[calc((100%-153.6px)/7.4)] min-[120rem]:w-[calc((100%-177.6px)/8.4)] shrink-0 pt-1 pb-2 flex flex-col items-center gap-3"
           >
             <Skeleton className="w-full aspect-[3/4] rounded-2xl" />
             {/* Name (text-sm), then character (text-xs) */}

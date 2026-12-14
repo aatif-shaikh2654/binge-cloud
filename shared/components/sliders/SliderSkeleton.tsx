@@ -15,13 +15,13 @@ interface SliderSkeletonProps {
 /** BaseSwiperSlider DEFAULT_BREAKPOINTS (2.2 → 8.2 per view, 16px then 20px gaps). */
 const POSTER_ROW_CLASS = "flex gap-4 lg:gap-5 overflow-hidden";
 const POSTER_SLIDE_CLASS =
-  "w-[calc((100%-19.2px)/2.2)] min-[480px]:w-[calc((100%-25.6px)/2.6)] sm:w-[calc((100%-35.2px)/3.2)] md:w-[calc((100%-51.2px)/4.2)] lg:w-[calc((100%-84px)/5.2)] xl:w-[calc((100%-104px)/6.2)] 2xl:w-[calc((100%-124px)/7.2)] min-[1920px]:w-[calc((100%-144px)/8.2)]";
+  "w-[calc((100%-19.2px)/2.2)] min-[480px]:w-[calc((100%-25.6px)/2.6)] sm:w-[calc((100%-35.2px)/3.2)] md:w-[calc((100%-51.2px)/4.2)] lg:w-[calc((100%-84px)/5.2)] xl:w-[calc((100%-104px)/6.2)] 2xl:w-[calc((100%-124px)/7.2)] min-[120rem]:w-[calc((100%-144px)/8.2)]";
 
 /** MediaSliderSwiper RANKED_BREAKPOINTS. */
 const RANKED_ROW_CLASS =
   "flex gap-3 min-[480px]:gap-4 md:gap-5 lg:gap-6 2xl:gap-7 overflow-hidden";
 const RANKED_SLIDE_CLASS =
-  "w-[calc((100%-6px)/1.5)] min-[480px]:w-[calc((100%-14.4px)/1.9)] sm:w-[calc((100%-20.8px)/2.3)] md:w-[calc((100%-30px)/2.5)] lg:w-[calc((100%-50.4px)/3.1)] xl:w-[calc((100%-67.2px)/3.8)] 2xl:w-[calc((100%-95.2px)/4.4)] min-[1920px]:w-[calc((100%-120.4px)/5.3)]";
+  "w-[calc((100%-6px)/1.5)] min-[480px]:w-[calc((100%-14.4px)/1.9)] sm:w-[calc((100%-20.8px)/2.3)] md:w-[calc((100%-30px)/2.5)] lg:w-[calc((100%-50.4px)/3.1)] xl:w-[calc((100%-67.2px)/3.8)] 2xl:w-[calc((100%-95.2px)/4.4)] min-[120rem]:w-[calc((100%-120.4px)/5.3)]";
 
 /** Matches BaseSwiperSlider (row header + arrows) holding poster cards. */
 export const SliderSkeleton = ({

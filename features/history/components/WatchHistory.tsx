@@ -28,7 +28,7 @@ export const WatchHistorySkeleton = () => (
         {[...Array(6)].map((_, i) => (
           <div
             key={i}
-            className="shrink-0 pb-4 flex flex-col gap-2.5 w-[calc((100%-3.2px)/1.2)] min-[480px]:w-[calc((100%-8px)/1.5)] sm:w-[calc((100%-12.8px)/1.8)] md:w-[calc((100%-43.2px)/2.8)] lg:w-[calc((100%-67.2px)/3.8)] min-[1920px]:w-[calc((100%-91.2px)/4.8)]"
+            className="shrink-0 pb-4 flex flex-col gap-2.5 w-[calc((100%-3.2px)/1.2)] min-[480px]:w-[calc((100%-8px)/1.5)] sm:w-[calc((100%-12.8px)/1.8)] md:w-[calc((100%-43.2px)/2.8)] lg:w-[calc((100%-67.2px)/3.8)] min-[120rem]:w-[calc((100%-91.2px)/4.8)]"
           >
             <Skeleton className="w-full aspect-video rounded-lg" />
             {/* Title (text-sm) + type/episode line (text-xs) + progress %, as in HistoryCard */}
