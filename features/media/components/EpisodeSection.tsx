@@ -309,7 +309,7 @@ const EpisodeSection: React.FC<EpisodeSectionProps> = ({
                     )}
                   </p>
                   {episode.overview && (
-                    <p className="mt-1.5 hidden sm:block text-xs text-muted-foreground leading-relaxed line-clamp-2">
+                    <p className="mt-1.5 hidden sm:line-clamp-2 text-xs text-muted-foreground leading-relaxed">
                       {episode.overview}
                     </p>
                   )}
