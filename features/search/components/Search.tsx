@@ -23,6 +23,10 @@ import { SectionHeaderSkeleton } from "@/features/search/components/SearchSkelet
 import { useRecentSearchStore } from "@/features/search/store/useRecentSearchStore";
 import PageHeader from "@/shared/components/layout/PageHeader";
 import { useDebounce } from "@/shared/hooks/useDebounce";
+import {
+  type QueryParamUpdates,
+  useQueryParamUpdater,
+} from "@/shared/hooks/useQueryParams";
 import { cn } from "@/shared/lib/utils";
 import { type MediaType } from "@/shared/types/common";
 import { useInfiniteQuery } from "@tanstack/react-query";
@@ -34,7 +38,7 @@ import {
   Wand2,
   X,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import FilterPanel from "./FilterPanel";
 import { openMoodPicker } from "./GlobalCommandPalette";
 
@@ -119,31 +123,88 @@ interface NormalizedPage {
   animeResults: AniListMedia[];
 }
 
-const Search = ({
-  initialQuery = "",
-  initialType = "all",
-  initialGenres = [],
-}: {
-  initialQuery?: string;
-  initialType?: SearchFilters["contentType"];
-  initialGenres?: string[];
-}) => {
-  const [query, setQuery] = useState(initialQuery);
-  const [filters, setFilters] = useState<SearchFilters>(() => ({
-    ...INITIAL_FILTERS,
-    contentType: initialType,
-    selectedGenres:
-      initialType === "anime"
+function filtersToQueryUpdates(next: SearchFilters): QueryParamUpdates {
+  const isAnime = next.contentType === "anime";
+  const defaultSort = isAnime ? "POPULARITY_DESC" : "popularity.desc";
+  const activeGenres = isAnime
+    ? next.animeGenres
+    : next.selectedGenres.map(String);
+
+  return {
+    type: next.contentType === "all" ? null : next.contentType,
+    genres: activeGenres.length > 0 ? activeGenres.join(",") : null,
+    from: next.fromYear === "Any" ? null : next.fromYear,
+    to: !isAnime && next.toYear !== "Any" ? next.toYear : null,
+    rating:
+      !isAnime && next.minRating !== "Any Rating" ? next.minRating : null,
+    sort: next.sortBy === defaultSort ? null : next.sortBy,
+    runtime: !isAnime && next.runtime !== "any" ? next.runtime : null,
+    lang: !isAnime && next.language !== "all" ? next.language : null,
+  };
+}
+
+const Search = () => {
+  const { searchParams, updateParams } = useQueryParamUpdater();
+
+  const urlQuery = searchParams.get("q") || "";
+  const [draftQuery, setDraftQuery] = useState<string | null>(null);
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    setDraftQuery(null);
+  }
+  const query = draftQuery ?? urlQuery;
+
+  const filters = useMemo<SearchFilters>(() => {
+    const rawType = searchParams.get("type");
+    const contentType: SearchFilters["contentType"] =
+      rawType === "movie" || rawType === "tv" || rawType === "anime"
+        ? rawType
+        : "all";
+    const isAnime = contentType === "anime";
+    const rawGenres = (searchParams.get("genres") || "")
+      .split(",")
+      .filter(Boolean);
+    const minRating = searchParams.get("rating") || "Any Rating";
+    const ratingPreset = RATING_PRESETS.some((p) => p.id === minRating)
+      ? minRating
+      : "any";
+    const defaultSort = isAnime ? "POPULARITY_DESC" : "popularity.desc";
+
+    return {
+      contentType,
+      selectedGenres: isAnime
         ? []
-        : initialGenres.map(Number).filter((id) => Number.isInteger(id) && id > 0),
-    animeGenres: initialType === "anime" ? initialGenres : [],
-    // Anime results use their own sort options
-    sortBy: initialType === "anime" ? "POPULARITY_DESC" : INITIAL_FILTERS.sortBy,
-  }));
-  const [showFilters, setShowFilters] = useState(false);
+        : rawGenres.map(Number).filter((id) => Number.isInteger(id) && id > 0),
+      animeGenres: isAnime ? rawGenres : [],
+      fromYear: searchParams.get("from") || "Any",
+      toYear: searchParams.get("to") || "Any",
+      minRating,
+      sortBy: searchParams.get("sort") || defaultSort,
+      ratingPreset,
+      runtime: searchParams.get("runtime") || "any",
+      language: searchParams.get("lang") || "all",
+    };
+  }, [searchParams]);
+
+  const [showFilters, setShowFilters] = useState(() =>
+    ["genres", "from", "to", "rating", "sort", "runtime", "lang"].some((k) =>
+      searchParams.has(k),
+    ),
+  );
 
   const debouncedQuery = useDebounce(query, 450);
+  const debouncedDraft = useDebounce(draftQuery, 450);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (debouncedDraft === null) return;
+    const nextQ = debouncedDraft.trim() || null;
+    const currentQ = urlQuery.trim() || null;
+    if (nextQ !== currentQ) {
+      updateParams({ q: nextQ });
+    }
+  }, [debouncedDraft, urlQuery, updateParams]);
 
   const recentSearches = useRecentSearchStore((state) => state.terms);
   const saveRecentSearch = useRecentSearchStore((state) => state.add);
@@ -336,48 +397,55 @@ const Search = ({
     return () => observer.disconnect();
   }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
 
-  const updateFilter = <K extends keyof SearchFilters>(
-    key: K,
-    value: SearchFilters[K],
-  ) => {
-    setFilters((prev) => {
-      const next = { ...prev, [key]: value };
+  const updateFilter = useCallback(
+    <K extends keyof SearchFilters>(key: K, value: SearchFilters[K]) => {
+      const next = { ...filters, [key]: value };
       if (key === "contentType") {
-        if (value === "anime" && prev.sortBy.includes(".")) {
+        if (value === "anime" && filters.sortBy.includes(".")) {
           next.sortBy = "POPULARITY_DESC";
-        } else if (value !== "anime" && !prev.sortBy.includes(".")) {
+        } else if (value !== "anime" && !filters.sortBy.includes(".")) {
           next.sortBy = "popularity.desc";
         }
       }
-      return next;
-    });
-  };
+      updateParams(filtersToQueryUpdates(next));
+    },
+    [filters, updateParams],
+  );
 
-  const applyPreset = (preset: Partial<SearchFilters>) => {
-    setFilters({ ...INITIAL_FILTERS, ...preset });
-  };
+  const applyPreset = useCallback(
+    (preset: Partial<SearchFilters>) => {
+      updateParams(filtersToQueryUpdates({ ...INITIAL_FILTERS, ...preset }));
+    },
+    [updateParams],
+  );
 
-  const toggleGenre = (genreId: number) => {
-    setFilters((prev) => ({
-      ...prev,
-      selectedGenres: prev.selectedGenres.includes(genreId)
-        ? prev.selectedGenres.filter((id) => id !== genreId)
-        : [...prev.selectedGenres, genreId],
-    }));
-  };
+  const toggleGenre = useCallback(
+    (genreId: number) => {
+      const nextGenres = filters.selectedGenres.includes(genreId)
+        ? filters.selectedGenres.filter((id) => id !== genreId)
+        : [...filters.selectedGenres, genreId];
+      updateParams({
+        genres: nextGenres.length > 0 ? nextGenres.join(",") : null,
+      });
+    },
+    [filters.selectedGenres, updateParams],
+  );
 
-  const toggleAnimeGenre = (genre: string) => {
-    setFilters((prev) => ({
-      ...prev,
-      animeGenres: prev.animeGenres.includes(genre)
-        ? prev.animeGenres.filter((g) => g !== genre)
-        : [...prev.animeGenres, genre],
-    }));
-  };
+  const toggleAnimeGenre = useCallback(
+    (genre: string) => {
+      const nextGenres = filters.animeGenres.includes(genre)
+        ? filters.animeGenres.filter((g) => g !== genre)
+        : [...filters.animeGenres, genre];
+      updateParams({
+        genres: nextGenres.length > 0 ? nextGenres.join(",") : null,
+      });
+    },
+    [filters.animeGenres, updateParams],
+  );
 
-  const clearFilters = () => {
-    setFilters(INITIAL_FILTERS);
-  };
+  const clearFilters = useCallback(() => {
+    updateParams(filtersToQueryUpdates(INITIAL_FILTERS));
+  }, [updateParams]);
 
   const tmdbResults = data?.pages.flatMap((page) => page.tmdbResults) || [];
   const animeResults = data?.pages.flatMap((page) => page.animeResults) || [];
@@ -416,9 +484,13 @@ const Search = ({
               <input
                 type="search"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => setDraftQuery(e.target.value)}
                 onKeyDown={(e) => {
-                  if (e.key === "Enter") saveRecentSearch(query);
+                  if (e.key === "Enter") {
+                    saveRecentSearch(query);
+                    setDraftQuery(null);
+                    updateParams({ q: query.trim() || null });
+                  }
                 }}
                 placeholder="Search movies, TV shows, anime..."
                 aria-label="Search titles"
@@ -428,7 +500,10 @@ const Search = ({
               {query && (
                 <button
                   type="button"
-                  onClick={() => setQuery("")}
+                  onClick={() => {
+                    setDraftQuery(null);
+                    updateParams({ q: null });
+                  }}
                   aria-label="Clear search"
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 size-9 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
                 >
@@ -481,7 +556,10 @@ const Search = ({
                 >
                   <button
                     type="button"
-                    onClick={() => setQuery(term)}
+                    onClick={() => {
+                      setDraftQuery(null);
+                      updateParams({ q: term });
+                    }}
                     className="flex h-full items-center gap-2 pl-3 pr-1.5 cursor-pointer"
                   >
                     <Clock className="size-3.5 text-muted-foreground" />

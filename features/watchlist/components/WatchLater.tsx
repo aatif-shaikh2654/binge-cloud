@@ -23,6 +23,8 @@ import {
 } from "@/shared/components/ui/select";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import { cn } from "@/shared/lib/utils";
+import { useDebounce } from "@/shared/hooks/useDebounce";
+import { useQueryParamUpdater } from "@/shared/hooks/useQueryParams";
 import { useAuth } from "@/shared/providers/AuthProvider";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -141,10 +143,38 @@ function getItemPoster(item: WatchlistItem): string {
 
 const WatchLater = ({ initialWatchlist }: WatchLaterProps) => {
   const { watchlist } = useWatchlistStore();
+  const { searchParams, updateParams } = useQueryParamUpdater();
   const [isClient, setIsClient] = useState(false);
-  const [activeTab, setActiveTab] = useState<FilterTab>("all");
-  const [sortBy, setSortBy] = useState<SortMode>("recent");
-  const [searchQuery, setSearchQuery] = useState("");
+
+  const rawType = searchParams.get("type");
+  const activeTab: FilterTab =
+    rawType === "movie" || rawType === "tv" || rawType === "anime"
+      ? rawType
+      : "all";
+
+  const rawSort = searchParams.get("sort");
+  const sortBy: SortMode =
+    rawSort === "rating" || rawSort === "title" ? rawSort : "recent";
+
+  const urlQuery = searchParams.get("q") || "";
+  const [draftQuery, setDraftQuery] = useState<string | null>(null);
+  const [prevUrlQuery, setPrevUrlQuery] = useState(urlQuery);
+  if (urlQuery !== prevUrlQuery) {
+    setPrevUrlQuery(urlQuery);
+    setDraftQuery(null);
+  }
+  const searchQuery = draftQuery ?? urlQuery;
+  const debouncedDraft = useDebounce(draftQuery, 350);
+
+  useEffect(() => {
+    if (debouncedDraft === null) return;
+    const nextQ = debouncedDraft.trim() || null;
+    const currentQ = urlQuery.trim() || null;
+    if (nextQ !== currentQ) {
+      updateParams({ q: nextQ });
+    }
+  }, [debouncedDraft, urlQuery, updateParams]);
+
   const [randomPick, setRandomPick] = useState<WatchlistItem | null>(null);
 
   const { user, isLoading: isAuthLoading } = useAuth();
@@ -269,7 +299,9 @@ const WatchLater = ({ initialWatchlist }: WatchLaterProps) => {
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() =>
+                  updateParams({ type: tab.id === "all" ? null : tab.id })
+                }
                 className={cn(
                   "h-9 pl-4 pr-2 rounded-lg text-sm font-semibold flex items-center gap-2 shrink-0 transition-colors cursor-pointer",
                   active
@@ -302,7 +334,7 @@ const WatchLater = ({ initialWatchlist }: WatchLaterProps) => {
             <input
               type="text"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => setDraftQuery(e.target.value)}
               placeholder="Search your list"
               aria-label="Search your list"
               className="w-full h-11 rounded-lg bg-card border border-border pl-10 pr-10 text-sm font-medium text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-colors"
@@ -310,7 +342,10 @@ const WatchLater = ({ initialWatchlist }: WatchLaterProps) => {
             {searchQuery && (
               <button
                 type="button"
-                onClick={() => setSearchQuery("")}
+                onClick={() => {
+                  setDraftQuery(null);
+                  updateParams({ q: null });
+                }}
                 aria-label="Clear search"
                 className="absolute right-1.5 top-1/2 -translate-y-1/2 size-8 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted cursor-pointer transition-colors"
               >
@@ -322,7 +357,9 @@ const WatchLater = ({ initialWatchlist }: WatchLaterProps) => {
           <div className="flex gap-3">
             <Select
               value={sortBy}
-              onValueChange={(v) => setSortBy(v as SortMode)}
+              onValueChange={(v) =>
+                updateParams({ sort: v === "recent" ? null : (v as SortMode) })
+              }
             >
               <SelectTrigger
                 aria-label="Sort"
@@ -428,7 +465,13 @@ const WatchLater = ({ initialWatchlist }: WatchLaterProps) => {
           description="Try another tab or clear your search."
           action={
             searchQuery
-              ? { label: "Clear search", onClick: () => setSearchQuery("") }
+              ? {
+                  label: "Clear search",
+                  onClick: () => {
+                    setDraftQuery(null);
+                    updateParams({ q: null });
+                  },
+                }
               : undefined
           }
         />

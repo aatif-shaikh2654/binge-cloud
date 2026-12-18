@@ -5,7 +5,7 @@ import {
   getSimilarMedia,
   getTrendingMedia,
 } from "@/features/media/services/all.service";
-import { useFilterStore } from "@/features/search/store/useFilterStore";
+import { useQueryParamUpdater } from "@/shared/hooks/useQueryParams";
 import { type MediaType } from "@/shared/types/common";
 import { type TMDBMovie, type TMDBResponse } from "@/features/media/types/tmdb";
 import FilterBarContainer from "@/features/search/components/FilterBarContainer";
@@ -15,7 +15,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { PosterGridSkeleton } from "@/features/media/components/MediaListSkeleton";
 import EmptyState from "@/shared/components/feedback/EmptyState";
 import { Loader2, SearchX } from "lucide-react";
-import React, { useCallback, useRef } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 
 interface MediaListProps {
   initialData: TMDBResponse<TMDBMovie>;
@@ -36,67 +36,66 @@ const MediaList: React.FC<MediaListProps> = ({
   platformId,
   isBollywood = false,
 }) => {
-  const {
-    selectedGenres,
-    setSelectedGenres,
-    selectedYear,
-    setSelectedYear,
-    selectedSort,
-    setSelectedSort,
-    selectedPlatform,
-    setSelectedPlatform,
-    resetTmdbFilters,
-  } = useFilterStore();
-
-  const prevGenreIdRef = React.useRef<number | undefined | null>(null);
-  const prevPlatformIdRef = React.useRef<string | undefined | null>(null);
-  const prevFilterRef = React.useRef<string | undefined | null>(null);
-
-  // Synchronize dynamic routing query param props into the store
-  React.useEffect(() => {
-    if (
-      genreId !== prevGenreIdRef.current ||
-      platformId !== prevPlatformIdRef.current ||
-      filter !== prevFilterRef.current
-    ) {
-      if (genreId) {
-        setSelectedGenres([genreId.toString()]);
-        setSelectedSort("popularity.desc");
-        setSelectedYear("all");
-        setSelectedPlatform("all");
-      } else if (platformId) {
-        setSelectedPlatform(platformId);
-        setSelectedGenres([]);
-        setSelectedSort("popularity.desc");
-        setSelectedYear("all");
-      } else if (filter === "trending") {
-        setSelectedSort("trending");
-        setSelectedGenres([]);
-        setSelectedYear("all");
-        setSelectedPlatform("all");
-      } else {
-        setSelectedGenres([]);
-        setSelectedPlatform("all");
-        if (filter !== "trending") {
-          setSelectedSort("popularity.desc");
-        }
-        setSelectedYear("all");
-      }
-      prevGenreIdRef.current = genreId;
-      prevPlatformIdRef.current = platformId;
-      prevFilterRef.current = filter;
-    }
-  }, [
-    genreId,
-    platformId,
-    filter,
-    setSelectedGenres,
-    setSelectedSort,
-    setSelectedYear,
-    setSelectedPlatform,
-  ]);
+  const { searchParams, updateParams } = useQueryParamUpdater();
 
   const defaultSort = filter === "trending" ? "trending" : "popularity.desc";
+  const defaultGenres = useMemo(
+    () => (genreId ? [genreId.toString()] : []),
+    [genreId],
+  );
+  const defaultPlatform = platformId || "all";
+
+  const selectedGenres = useMemo(() => {
+    if (searchParams.has("genres")) {
+      return (searchParams.get("genres") || "").split(",").filter(Boolean);
+    }
+    return defaultGenres;
+  }, [searchParams, defaultGenres]);
+
+  const selectedYear = searchParams.get("year") || "all";
+  const selectedPlatform = searchParams.has("platform")
+    ? searchParams.get("platform") || "all"
+    : defaultPlatform;
+  const selectedSort = searchParams.get("sort") || defaultSort;
+
+  const setSelectedGenres = useCallback(
+    (genres: string[]) => {
+      const isRouteDefault =
+        genres.length === defaultGenres.length &&
+        genres.every((g, i) => g === defaultGenres[i]);
+      if (isRouteDefault) {
+        updateParams({ genres: null });
+      } else {
+        updateParams({ genres: genreId ? genres.join(",") : genres.length > 0 ? genres.join(",") : null });
+      }
+    },
+    [defaultGenres, genreId, updateParams],
+  );
+
+  const setSelectedYear = useCallback(
+    (year: string) => {
+      updateParams({ year: year === "all" ? null : year });
+    },
+    [updateParams],
+  );
+
+  const setSelectedPlatform = useCallback(
+    (platform: string) => {
+      updateParams({ platform: platform === defaultPlatform ? null : platform });
+    },
+    [defaultPlatform, updateParams],
+  );
+
+  const setSelectedSort = useCallback(
+    (sort: string) => {
+      updateParams({ sort: sort === defaultSort ? null : sort });
+    },
+    [defaultSort, updateParams],
+  );
+
+  const resetTmdbFilters = useCallback(() => {
+    updateParams({ genres: null, year: null, platform: null, sort: null });
+  }, [updateParams]);
 
   const hasActiveFilters =
     selectedGenres.length > 0 ||
@@ -105,12 +104,11 @@ const MediaList: React.FC<MediaListProps> = ({
     selectedSort !== defaultSort;
 
   const isDefault =
-    (genreId
-      ? selectedGenres.length === 1 && selectedGenres[0] === genreId.toString()
-      : selectedGenres.length === 0) &&
+    selectedGenres.length === defaultGenres.length &&
+    selectedGenres.every((g, i) => g === defaultGenres[i]) &&
     selectedYear === "all" &&
     selectedSort === defaultSort &&
-    selectedPlatform === (platformId || "all");
+    selectedPlatform === defaultPlatform;
 
   const { data, fetchNextPage, hasNextPage, isFetchingNextPage, isLoading } =
     useInfiniteQuery({

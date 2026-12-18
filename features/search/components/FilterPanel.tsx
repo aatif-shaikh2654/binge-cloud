@@ -124,6 +124,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
 
   const isAnime = contentType === "anime";
 
+  const defaultSort = isAnime ? "POPULARITY_DESC" : "popularity.desc";
   const hasActiveFilters =
     selectedGenres.length > 0 ||
     animeGenres.length > 0 ||
@@ -132,6 +133,7 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
     minRating !== "Any Rating" ||
     runtime !== "any" ||
     language !== "all" ||
+    sortBy !== defaultSort ||
     contentType !== "all";
 
   return (
@@ -380,13 +382,12 @@ const FilterPanel: React.FC<FilterPanelProps> = ({
                   <button
                     key={preset.id}
                     type="button"
-                    onClick={() => {
-                      updateFilter("ratingPreset", preset.id);
+                    onClick={() =>
                       updateFilter(
                         "minRating",
                         preset.min === 0 ? "Any Rating" : preset.min.toString(),
-                      );
-                    }}
+                      )
+                    }
                     className={chipClass(ratingPreset === preset.id)}
                   >
                     {preset.label}

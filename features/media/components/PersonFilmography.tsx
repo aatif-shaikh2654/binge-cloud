@@ -5,6 +5,7 @@ import { PosterCardSkeleton } from "@/features/media/components/MediaListSkeleto
 import { type TMDBPersonCredits } from "@/features/media/types/tmdb";
 import EmptyState from "@/shared/components/feedback/EmptyState";
 import { Skeleton } from "@/shared/components/ui/skeleton";
+import { useQueryParamUpdater } from "@/shared/hooks/useQueryParams";
 import { cn } from "@/shared/lib/utils";
 import { Film, Loader2, Tv } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -44,7 +45,10 @@ interface PersonFilmographyProps {
 }
 
 export default function PersonFilmography({ credits, isLoading }: PersonFilmographyProps) {
-  const [activeTab, setActiveTab] = useState<FilmographyTab>("all");
+  const { searchParams, updateParams } = useQueryParamUpdater();
+  const rawType = searchParams.get("type");
+  const activeTab: FilmographyTab =
+    rawType === "movies" || rawType === "tv" ? rawType : "all";
   const [visibleCount, setVisibleCount] = useState(ITEMS_PER_LOAD);
 
   // Cast credits with artwork, most popular first
@@ -129,7 +133,7 @@ export default function PersonFilmography({ credits, isLoading }: PersonFilmogra
                 role="tab"
                 aria-selected={active}
                 onClick={() => {
-                  setActiveTab(tab.id);
+                  updateParams({ type: tab.id === "all" ? null : tab.id });
                   setVisibleCount(ITEMS_PER_LOAD);
                 }}
                 className={cn(

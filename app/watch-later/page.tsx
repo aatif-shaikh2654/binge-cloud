@@ -1,5 +1,7 @@
 import { getWatchlist } from "@/app/actions";
 import { WatchLater } from "@/features/watchlist";
+import { WatchLaterSkeleton } from "@/features/watchlist/components/WatchLater";
+import { Suspense } from "react";
 
 export const dynamic = "force-dynamic";
 
@@ -13,7 +15,9 @@ export default async function WatchLaterPage() {
 
   return (
     <main className="min-h-screen pt-8 md:pt-10 pb-16 px-6 lg:px-20 bg-background">
-      <WatchLater initialWatchlist={initialWatchlist || undefined} />
+      <Suspense fallback={<WatchLaterSkeleton />}>
+        <WatchLater initialWatchlist={initialWatchlist || undefined} />
+      </Suspense>
     </main>
   );
 }

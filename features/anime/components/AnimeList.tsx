@@ -1,7 +1,7 @@
 "use client";
 
 import { getFilteredAnime } from "@/features/anime/services/anilist.service";
-import { useFilterStore } from "@/features/search/store/useFilterStore";
+import { useQueryParamUpdater } from "@/shared/hooks/useQueryParams";
 import {
   AnimeCategory,
   type AniListPageResponse,
@@ -14,7 +14,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { PosterGridSkeleton } from "@/features/media/components/MediaListSkeleton";
 import EmptyState from "@/shared/components/feedback/EmptyState";
 import { Loader2, SearchX } from "lucide-react";
-import React, { useCallback, useRef } from "react";
+import React, { useCallback, useMemo, useRef } from "react";
 
 interface AnimeListProps {
   initialData: AniListPageResponse;
@@ -27,6 +27,8 @@ const AnimeList: React.FC<AnimeListProps> = ({
   category,
   genre,
 }) => {
+  const { searchParams, updateParams } = useQueryParamUpdater();
+
   // Default Sort based on category
   const defaultSort =
     category === "trending"
@@ -34,51 +36,60 @@ const AnimeList: React.FC<AnimeListProps> = ({
       : category === "top-rated"
         ? "SCORE_DESC"
         : "POPULARITY_DESC";
-
-  const {
-    animeSelectedGenres: selectedGenres,
-    setAnimeSelectedGenres: setSelectedGenres,
-    animeSelectedYear: selectedYear,
-    setAnimeSelectedYear: setSelectedYear,
-    animeSelectedFormat: selectedFormat,
-    setAnimeSelectedFormat: setSelectedFormat,
-    animeSelectedSort: selectedSort,
-    setAnimeSelectedSort: setSelectedSort,
-    resetAnimeFilters,
-  } = useFilterStore();
-
-  const prevGenreRef = React.useRef<string | undefined | null>(null);
-  const prevCategoryRef = React.useRef<AnimeCategory | undefined | null>(null);
-
-  // Synchronize dynamic routing parameters into the store
-  React.useEffect(() => {
-    if (genre !== prevGenreRef.current || category !== prevCategoryRef.current) {
-      if (genre) {
-        setSelectedGenres([genre]);
-        setSelectedSort("POPULARITY_DESC");
-        setSelectedFormat("all");
-        setSelectedYear("all");
-      } else if (category) {
-        setSelectedSort(defaultSort);
-        if (category === "movies") {
-          setSelectedFormat("MOVIE");
-        } else {
-          setSelectedFormat("all");
-        }
-        setSelectedGenres([]);
-        setSelectedYear("all");
-      } else {
-        setSelectedGenres([]);
-        setSelectedSort(defaultSort);
-        setSelectedFormat("all");
-        setSelectedYear("all");
-      }
-      prevGenreRef.current = genre;
-      prevCategoryRef.current = category;
-    }
-  }, [genre, category, defaultSort, setSelectedGenres, setSelectedSort, setSelectedFormat, setSelectedYear]);
-
   const defaultFormat = category === "movies" ? "MOVIE" : "all";
+  const defaultGenres = useMemo(() => (genre ? [genre] : []), [genre]);
+
+  const selectedGenres = useMemo(() => {
+    if (searchParams.has("genres")) {
+      return (searchParams.get("genres") || "").split(",").filter(Boolean);
+    }
+    return defaultGenres;
+  }, [searchParams, defaultGenres]);
+
+  const selectedYear = searchParams.get("year") || "all";
+  const selectedFormat = searchParams.has("format")
+    ? searchParams.get("format") || "all"
+    : defaultFormat;
+  const selectedSort = searchParams.get("sort") || defaultSort;
+
+  const setSelectedGenres = useCallback(
+    (genres: string[]) => {
+      const isRouteDefault =
+        genres.length === defaultGenres.length &&
+        genres.every((g, i) => g === defaultGenres[i]);
+      if (isRouteDefault) {
+        updateParams({ genres: null });
+      } else {
+        updateParams({ genres: genre ? genres.join(",") : genres.length > 0 ? genres.join(",") : null });
+      }
+    },
+    [defaultGenres, genre, updateParams],
+  );
+
+  const setSelectedYear = useCallback(
+    (year: string) => {
+      updateParams({ year: year === "all" ? null : year });
+    },
+    [updateParams],
+  );
+
+  const setSelectedFormat = useCallback(
+    (format: string) => {
+      updateParams({ format: format === defaultFormat ? null : format });
+    },
+    [defaultFormat, updateParams],
+  );
+
+  const setSelectedSort = useCallback(
+    (sort: string) => {
+      updateParams({ sort: sort === defaultSort ? null : sort });
+    },
+    [defaultSort, updateParams],
+  );
+
+  const resetAnimeFilters = useCallback(() => {
+    updateParams({ genres: null, year: null, format: null, sort: null });
+  }, [updateParams]);
 
   const hasActiveFilters =
     selectedGenres.length > 0 ||
@@ -87,9 +98,8 @@ const AnimeList: React.FC<AnimeListProps> = ({
     selectedSort !== defaultSort;
 
   const isDefault =
-    (genre
-      ? selectedGenres.length === 1 && selectedGenres[0] === genre
-      : selectedGenres.length === 0) &&
+    selectedGenres.length === defaultGenres.length &&
+    selectedGenres.every((g, i) => g === defaultGenres[i]) &&
     selectedYear === "all" &&
     selectedFormat === defaultFormat &&
     selectedSort === defaultSort;
