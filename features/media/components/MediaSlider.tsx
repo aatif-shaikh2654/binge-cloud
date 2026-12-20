@@ -9,7 +9,7 @@ interface MediaSliderProps {
   title: string;
   className?: string;
   media_type?: string;
-  seeAllHref?: string | null;
+  seeAllHref?: string;
   showRank?: boolean;
 }
 

@@ -3,7 +3,6 @@ import { getUserFromCookies } from "@/features/auth/server/auth";
 import { WatchlistItem } from "@/features/watchlist/store/useWatchlistStore";
 import { Watchlist } from "@/features/watchlist/server/Watchlist";
 import mongoose from "mongoose";
-import { invalidateRecommendations } from "@/features/recommendations/server/cache";
 import { NextResponse } from "next/server";
 
 export const POST = AsyncWrapper(async (req) => {
@@ -31,8 +30,7 @@ export const POST = AsyncWrapper(async (req) => {
         },
       };
     });
-    const result = await Watchlist.bulkWrite(bulkOps);
-    if (result.upsertedCount > 0) await invalidateRecommendations(userId);
+    await Watchlist.bulkWrite(bulkOps);
   }
 
   const watchlist = await Watchlist.find({ userId }).sort({ createdAt: -1 });
