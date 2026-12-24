@@ -1,4 +1,4 @@
-import { Globe, type LucideIcon } from "lucide-react";
+import { type LucideIcon } from "lucide-react";
 
 // Video Player Server Constants
 
@@ -97,14 +97,6 @@ export const PLAYER_SERVERS: PlayerServer[] = [
   {
     name: "Server 7",
     id: "server-7",
-    movieUrl: (tmdbId: string) => `https://player.videasy.net/movie/${tmdbId}`,
-    tvUrl: (tmdbId: string, season: number, episode: number) =>
-      `https://player.videasy.net/tv/${tmdbId}/${season}/${episode}`,
-  },
-
-  {
-    name: "Server 8",
-    id: "server-8",
     movieUrl: (tmdbId: string) =>
       `https://embed.vidrift.in/embed/movie/${tmdbId}?brand=Binge%20Cloud&brandColor=2563eb`,
     tvUrl: (
@@ -120,8 +112,8 @@ export const PLAYER_SERVERS: PlayerServer[] = [
     },
   },
   {
-    name: "Server 9",
-    id: "server-9",
+    name: "Server 8",
+    id: "server-8",
     movieUrl: (tmdbId: string, startAt?: number) =>
       `https://vidnest.fun/movie/${tmdbId}${startAt ? `?startAt=${startAt}` : ""}`,
     tvUrl: (
@@ -134,18 +126,8 @@ export const PLAYER_SERVERS: PlayerServer[] = [
     trackingType: "vidnest",
   },
   {
-    name: "Server 10",
-    id: "server-10",
-    movieUrl: (tmdbId: string) =>
-      `https://streams.iqsmartgames.com/embed/movie/${tmdbId}?key=e11a7debaaa4f5d25b671706ffe4d2acb56efbd4`,
-    tvUrl: (tmdbId: string, season: number, episode: number) =>
-      `https://streams.iqsmartgames.com/embed/tv/${tmdbId}/${season}/${episode}?key=e11a7debaaa4f5d25b671706ffe4d2acb56efbd4`,
-    description: "Multi-Language",
-    icon: Globe,
-  },
-  {
-    name: "Server 11",
-    id: "server-11",
+    name: "Server 9",
+    id: "server-9",
     movieUrl: (tmdbId: string) =>
       `https://embedmaster.link/movie/${tmdbId}?autoplay=on&welcome_page=off`,
     tvUrl: (tmdbId: string, season: number, episode: number) =>
