@@ -19,16 +19,22 @@ import Image from "next/image";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import SlowStreamPrompt from "./SlowStreamPrompt";
 import UpNextOverlay from "./UpNextOverlay";
+import { EmbedmasterServer } from "./EmbedmasterServer";
 import { VidboltServer } from "./VidboltServer";
 import { VidfastServer } from "./VidfastServer";
 import { VidnestServer } from "./VidnestServer";
+import { VidqueenServer } from "./VidqueenServer";
 import { VidsrcServer } from "./VidsrcServer";
+import { VidstuckServer } from "./VidstuckServer";
 
 const TRACKING_COMPONENTS = {
   vidnest: VidnestServer,
   vidsrc: VidsrcServer,
   vidfast: VidfastServer,
   vidbolt: VidboltServer,
+  vidstuck: VidstuckServer,
+  vidqueen: VidqueenServer,
+  embedmaster: EmbedmasterServer,
 } as const;
 
 const LOCAL_SAVE_INTERVAL_MS = 15 * 1000;
@@ -335,6 +341,7 @@ const Player: React.FC<PlayerProps> = ({
           season={season}
           episode={episode}
           seasons={seasons}
+          startAt={initialStartTime || undefined}
           onEpisodeChange={handleAutoAdvance}
           trackProgress={trackProgress}
           iframeRef={iframeRef}
