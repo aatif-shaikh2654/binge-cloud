@@ -46,6 +46,13 @@ export function isEpisodeWatched(
   return isCurrent && hasFinishedEpisode(item);
 }
 
+const CONTINUE_WATCHING_WINDOW_MS = 30 * 24 * 60 * 60 * 1000;
+
+export function isContinueWatching(item: HistoryItem, now = Date.now()): boolean {
+  if (now - item.watchedAt > CONTINUE_WATCHING_WINDOW_MS) return false;
+  return !(item.media_type === "movie" && hasFinishedEpisode(item));
+}
+
 // Share of the runtime after which an episode counts as watched (end credits are skipped often).
 const WATCHED_THRESHOLD = 0.85;
 

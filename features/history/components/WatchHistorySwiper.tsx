@@ -1,6 +1,9 @@
 "use client";
 
-import { useHistoryStore } from "@/features/history/store/useHistoryStore";
+import {
+  isContinueWatching,
+  useHistoryStore,
+} from "@/features/history/store/useHistoryStore";
 import { SwiperSlide } from "swiper/react";
 import HistoryCard from "./HistoryCard";
 import BaseSwiperSlider from "@/shared/components/sliders/BaseSwiperSlider";
@@ -12,9 +15,10 @@ interface WatchHistorySwiperProps {
 const WatchHistorySwiper = ({ filterType }: WatchHistorySwiperProps) => {
   const { history } = useHistoryStore();
 
-  const filteredHistory = filterType
-    ? history.filter((item) => item.media_type === filterType)
-    : history;
+  const filteredHistory = history.filter(
+    (item) =>
+      isContinueWatching(item) && (!filterType || item.media_type === filterType),
+  );
 
   if (filteredHistory.length === 0) return null;
 

@@ -1,6 +1,9 @@
 "use client";
 
-import { useHistoryStore } from "@/features/history/store/useHistoryStore";
+import {
+  isContinueWatching,
+  useHistoryStore,
+} from "@/features/history/store/useHistoryStore";
 import { Skeleton } from "@/shared/components/ui/skeleton";
 import dynamic from "next/dynamic";
 
@@ -102,9 +105,10 @@ const WatchHistory = ({ filterType, initialHistory }: WatchHistoryProps) => {
     return <WatchHistorySkeleton />;
   }
 
-  const filteredHistory = filterType
-    ? history.filter((item) => item.media_type === filterType)
-    : history;
+  const filteredHistory = history.filter(
+    (item) =>
+      isContinueWatching(item) && (!filterType || item.media_type === filterType),
+  );
 
   if (filteredHistory.length === 0) return null;
 
